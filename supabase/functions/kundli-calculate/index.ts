@@ -309,7 +309,7 @@ Deno.serve(async (req: Request) => {
   let timezone = birthProfile.timezone_id as string | null;
   const geoapifyKey = Deno.env.get("GEOAPIFY_API_KEY");
 
-  if (!latitude || !longitude || !timezone) {
+  if (latitude === null || latitude === undefined || longitude === null || longitude === undefined || !timezone) {
     if (!geoapifyKey) return json({
       error:"Location service is not configured. Add GEOAPIFY_API_KEY in Supabase Edge Function Secrets to resolve the birth city accurately.",
       code:"GEOCODING_NOT_CONFIGURED"
