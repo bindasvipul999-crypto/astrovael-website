@@ -48,10 +48,11 @@ The project database has explicit grants for the required authenticated operatio
 
 Do not use customer birth information or onboard public users until these checks pass and privacy, deletion, security, and legal requirements are reviewed.
 
-## 5. Still not included
+## 5. Current backend status
 
-- Live AI responses or real-time AI voice. The chat remains a clearly labelled scripted demo.
-- Validated Kundli/ephemeris calculations, city coordinates or historical timezone resolution.
+- `astro-chat` is deployed and requires `OPENAI_API_KEY` before it can call the OpenAI Responses API. It uses `gpt-6-luna` by default; AI API usage is billed separately by OpenAI.
+- `kundli-calculate` is deployed as a beta endpoint and requires `GEOAPIFY_API_KEY` to resolve cities that do not already have cached coordinates/timezones. It calculates with Astronomy Engine, mean Lahiri approximation, mean lunar node and whole-sign houses. Independently validate all outputs before production claims.
+- Real-time AI voice is not yet implemented.
 - Payment gateway, signed payment webhooks, wallet top-ups or subscriptions.
 - Admin dashboard, support workflows, audit/reporting and production operations.
 
@@ -89,4 +90,4 @@ For a safe, no-SMS test after the provider is configured:
 - Set a validity date and Save.
 - Use only a phone number you control, with a fixed test OTP that is not used elsewhere. This skips actual SMS delivery for that configured test number.
 
-The site’s code still needs an end-to-end browser test with a test number after these settings are saved.
+The site’s code still needs an end-to-end browser test with a test number after these settings are saved. For Twilio, choose either Twilio Verify (create a Verify Service in Twilio and select Twilio Verify in Supabase) or Programmable Messaging (use the Account SID, Auth Token, and a sender number / Messaging Service shown in the Supabase Phone provider form). Supabase currently recommends Twilio Verify for dedicated OTP workflows. Confirm India delivery and DLT requirements before real sends.
