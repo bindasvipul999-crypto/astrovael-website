@@ -211,6 +211,11 @@
     input.setAttribute("aria-controls", "citySuggestions");
     input.setAttribute("aria-expanded", "false");
 
+    input.addEventListener("focus", () => {
+      const existingQuery = input.value.trim();
+      if (existingQuery.length >= 2) draw(existingQuery);
+    });
+
     input.addEventListener("input", () => {
       selected = null;
       delete input.dataset.citySelected;
@@ -712,7 +717,7 @@
         <div class="field"><label for="profileEmail">Email (optional)</label><input id="profileEmail" name="email" type="email" value="${escapeHTML(profile.email || "")}" placeholder="you@example.com" autocomplete="email" maxlength="254"></div>
         <div class="field"><label for="profileDob">Date of birth</label><input id="profileDob" name="dob" type="date" value="${escapeHTML(profile.dob || "")}" max="${new Date().toISOString().slice(0,10)}" required></div>
         <div class="field"><label for="profileTime">Time of birth</label><input id="profileTime" name="time" type="time" value="${escapeHTML(profile.time || "")}" required><small class="field-hint">Use local birth time. If unknown, do not guess; an accurate chart may not be possible.</small></div>
-        <div class="field city-autocomplete-field"><label for="birthPlace">Birth city / country</label><input id="birthPlace" name="place" value="${escapeHTML(profile.place || "")}" placeholder="Type Saharanpur / सहारनपुर or another city" autocomplete="off" maxlength="120" aria-autocomplete="list" aria-controls="citySuggestions" aria-expanded="false" required><div id="citySuggestions" class="city-suggestions" role="listbox" hidden></div><small class="field-hint" id="cityHelp">Type at least 2 letters in English or Hindi and choose the correct city, state and country from suggestions.</small></div>
+        <div class="field city-autocomplete-field"><label for="birthPlace">Birth city / country</label><div class="city-input-wrap"><input id="birthPlace" name="place" value="${escapeHTML(profile.place || "")}" placeholder="Type Saharanpur / सहारनपुर or another city" autocomplete="off" maxlength="120" aria-autocomplete="list" aria-controls="citySuggestions" aria-expanded="false" required><div id="citySuggestions" class="city-suggestions" role="listbox" hidden></div></div><small class="field-hint" id="cityHelp">Type at least 2 letters in English or Hindi and choose the correct city, state and country from suggestions.</small></div>
         <div class="field"><label for="profileLanguage">Preferred language</label><select id="profileLanguage" name="language"><option ${profile.language === "English" ? "selected" : ""}>English</option><option ${profile.language === "Hindi" ? "selected" : ""}>Hindi</option><option ${profile.language === "Hinglish" ? "selected" : ""}>Hinglish</option></select></div>
         <div class="consent-row"><input id="profileConsent" name="consent" type="checkbox" required><label for="profileConsent">I consent to AstroVeda saving these birth details to my account so they can be used for astrology features. I understand I can request deletion.</label></div>
         <p class="form-error" id="profileError" role="alert" aria-live="polite"></p>
