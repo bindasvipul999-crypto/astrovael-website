@@ -98,3 +98,16 @@ body.modal-open{overflow:hidden}
 .install-app-btn{border:1px solid #e6caa8;border-radius:999px;padding:9px 13px;color:#8b5b30;font-weight:750}
 .install-app-btn[hidden]{display:none!important}
 .install-steps{padding-left:22px;line-height:1.8;color:#6f5a4a;font-size:13px}
+
+
+/* Five-minute guest free-trial and recharge notice */
+.guest-quota{font-variant-numeric:tabular-nums;font-weight:800}
+.guest-paywall{margin:10px 0;padding:14px;border:1px solid #e8c99e;border-radius:13px;background:#fff6ea;color:#62462f}
+.guest-paywall[hidden]{display:none!important}
+.guest-paywall h3{font-size:15px;margin:0 0 5px;color:#4f3527}
+.guest-paywall p{font-size:11px;line-height:1.5;margin:4px 0 10px;color:#7c6754}
+.recharge-offer{display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:center;background:#fff;border:1px solid #efdcc4;border-radius:10px;padding:10px 12px;margin:10px 0}
+.recharge-offer span{font-size:11px;font-weight:800;color:#76502d}
+.recharge-offer strong{font-size:25px;color:#bd6a24;grid-column:2;grid-row:1 / span 2}
+.recharge-offer small{font-size:10px;color:#92785f}
+.guest-paywall .btn{width:100%}
