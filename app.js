@@ -469,7 +469,17 @@
           options: { shouldCreateUser: true, emailRedirectTo: redirectTo }
         });
         if (error) {
-          renderLogin("email", error.message + " Check Email Auth, the project Site URL and Redirect URLs.");
+          const rawMessage = String(error.message || "");
+          const lowerMessage = rawMessage.toLowerCase();
+          let friendlyMessage = rawMessage;
+          if (lowerMessage.includes("rate limit") || lowerMessage.includes("over_email_send_rate_limit")) {
+            friendlyMessage = "Supabase's free built-in email sender has reached its project limit (2 emails per hour). Please stop retrying for now. You can use an existing signed-in browser session, or configure Custom SMTP for reliable email delivery.";
+          } else if (lowerMessage.includes("email_address_not_authorized")) {
+            friendlyMessage = "Supabase's built-in email sender can only send to project team email addresses. Configure Custom SMTP to send to public customer addresses.";
+          } else {
+            friendlyMessage += " Check Email Auth and the project Site URL / Redirect URLs.";
+          }
+          renderLogin("email", friendlyMessage);
           return;
         }
         openModal(`
