@@ -12,7 +12,7 @@ This document records the scope reviewed in the current static frontend package.
 | Birth form | Missing or invalid fields could be saved | Required validation, future DOB check, optional email validation |
 | City entry | No suggestion or clear expectation | Curated `datalist` suggestions plus free-text full city/country fallback |
 | Birth chart expectation | Form save could be mistaken for a real chart | Clear explanation: no ephemeris/chart engine connected |
-| Storage | Invalid JSON or storage denial could break UI | try/catch, schema shape check, visible error |
+| Cloud profile storage | Birth data previously stayed only in localStorage | Supabase authenticated profile writes, explicit consent, RLS; still needs live SMS provider and browser/API testing |
 | Modal | Escape/focus behaviour absent | Escape close, focus return, simple tab containment, backdrop close |
 | Mobile nav | Menu button was only a toast | Toggle navigation panel and aria-expanded |
 | Voice | Unsupported browser API could throw | Feature detection, graceful message, cancel prior speech |
@@ -57,14 +57,16 @@ This document records the scope reviewed in the current static frontend package.
 
 ## C. Production blockers — not solvable by static HTML/CSS/JS alone
 
-1. **Real Kundli**: need validated ephemeris, coordinates, timezone history, calculation conventions and independent test vectors. A city-name string alone is insufficient.
-2. **Global city autocomplete**: use a real geocoding/place provider, country disambiguation, rate limits, attribution/licensing and privacy review. The current datalist is not a verified location database.
-3. **Authentication**: use real OTP provider or secure auth; rate limits, abuse protection, expiry, replay protection and account recovery.
-4. **AI**: call provider only through server-side API; never expose API key in browser; apply prompt controls, safety policy, rate limits, cost limits and AI disclosure.
-5. **Wallet/payments**: server ledger, signed webhooks, idempotency, refunds, reconciliation, tax invoices and transparent cancellation/refund policy.
-6. **Privacy/security**: consent, data minimisation, encryption, retention, deletion/export, RBAC, audit logs, backups, incident response and legal review.
-7. **Reliability**: monitoring, error reporting, uptime checks, load testing, dependency updates and backup restore drills.
-8. **Native apps**: separate Android/iOS build, permission disclosures, store policy review and device testing.
+1. **Phone OTP provider**: frontend uses Supabase signInWithOtp and verifyOtp; enable Phone Auth, configure an SMS provider, set rate limits/CAPTCHA and verify delivery. India SMS sending may require TRAI DLT compliance.
+2. **Data API exposure**: verify the Data API is enabled and public / required tables are granted for the intended roles.
+3. **Real Kundli**: need validated ephemeris, coordinates, timezone history, calculation conventions and independent test vectors. A city-name string alone is insufficient.
+4. **Global city autocomplete**: use a real geocoding/place provider, country disambiguation, rate limits, attribution/licensing and privacy review. The current datalist is not a verified location database.
+5. **Authentication hardening**: use real OTP provider or secure auth; rate limits, abuse protection, expiry, replay protection and account recovery.
+6. **AI**: call provider only through server-side API; never expose API key in browser; apply prompt controls, safety policy, rate limits, cost limits and AI disclosure.
+7. **Wallet/payments**: server ledger, signed webhooks, idempotency, refunds, reconciliation, tax invoices and transparent cancellation/refund policy.
+8. **Privacy/security**: consent, data minimisation, encryption, retention, deletion/export, RBAC, audit logs, backups, incident response and legal review.
+9. **Reliability**: monitoring, error reporting, uptime checks, load testing, dependency updates and backup restore drills.
+10. **Native apps**: separate Android/iOS build, permission disclosures, store policy review and device testing.
 
 ## D. Suggested release decision
 
