@@ -179,7 +179,7 @@ Do not include tracking query parameters such as `?utm_source=chatgpt.com`. The 
 The birth profile form now includes:
 - Local English/Hindi city aliases for common Indian cities, including Saharanpur / सहारनपुर.
 - A secure `location-suggest` Edge Function that proxies Geoapify's City Autocomplete API after the user has signed in.
-- The selected suggestion stores the canonical city, state, country, latitude, longitude and IANA timezone in the user's birth profile when those values are returned.
+- The selected suggestion stores the canonical city, state, country, latitude, longitude and IANA timezone in the user's birth profile when those values are returned. Live lookup is debounced and rate-limited to one request per signed-in user every 600 milliseconds.
 - If live geocoding is not configured or unavailable, local suggestions continue to work and users can type a full city, state and country.
 
 ### Configure Geoapify (free plan)
