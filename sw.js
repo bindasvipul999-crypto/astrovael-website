@@ -1,4 +1,4 @@
-const CACHE_NAME = "astroveda-guest-mode-v2";
+const CACHE_NAME = "astroveda-chat-concise-v1";
 const APP_FILES = [
   "./",
   "./index.html",
