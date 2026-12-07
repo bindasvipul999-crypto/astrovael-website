@@ -211,3 +211,35 @@ Geoapify currently documents a free plan with up to 3,000 geocoding requests/day
 The app now subscribes to Supabase Auth changes before loading the current session and re-checks the session when the tab is focused, shown or restored from another tab. The "Log in" header button should change to "My account".
 
 A magic-link session is stored per browser origin and browser storage profile. If Gmail opens the link inside its own in-app browser or a different browser, the original AstroVeda tab may not share that session. In Gmail's link menu choose **Open in Chrome** (Android) or **Open in Safari** (iPhone), and use the same browser where AstroVeda login was started. Return to the AstroVeda tab and refresh.
+
+
+## 11. Optional login: Guest Mode
+
+AstroVeda now uses Supabase Anonymous Auth for visitors who want to try the product without entering email or mobile OTP. The frontend calls `auth.signInAnonymously()` only when a visitor opens the birth-chart form or AI chat. Existing signed-in users continue using their permanent account.
+
+### One-time Supabase Dashboard setting
+
+1. Open https://supabase.com/dashboard/project/dzmdmkovziytgixdbygt/auth/providers
+2. Under Authentication → Sign In / Providers, find **Anonymous Sign-Ins** (it may appear under the Anonymous provider section).
+3. Switch **Enable Anonymous Sign-Ins** ON.
+4. Save changes.
+
+### Guest behaviour
+
+- Birth details are saved to the user's temporary anonymous Auth identity after the existing explicit consent checkbox is checked.
+- Guest Kundli calculation uses the same owner-scoped birth-profile and chart endpoints. Anonymous users still use the `authenticated` database role and RLS restricts access to their own `auth.uid()` rows.
+- Guest AI chat allows a maximum of **3 successful AI questions per anonymous session**. The backend enforces the limit atomically in `guest_chat_usage`; it is not only a browser-side counter.
+- If the OpenAI provider fails before returning a response, the reserved guest question is released.
+- Guest sessions cannot be recovered after clearing site/browser data, signing out, or switching to another device. A guest-to-permanent account linking/merge flow is not included in this first Guest Mode release.
+- Anonymous sign-in is subject to Supabase abuse controls. Enable CAPTCHA/Cloudflare Turnstile before public ad campaigns and review signup rate limits. Do not run paid acquisition until CAPTCHA, deletion/retention policy and guest-account conversion have been tested.
+
+### Test
+
+1. Enable Anonymous Sign-Ins in Supabase Auth.
+2. Open the public AstroVeda website in a fresh Incognito/Private browser window.
+3. Click **Create Free Kundli — No Login**. The app should create a temporary guest session silently; no email/mobile field should appear.
+4. Save birth details with consent and generate the Kundli.
+5. Click **Try AI Chat — No Login**. It should open without OTP and show three free questions in the guest session.
+6. Submit a question. After a successful answer, the remaining counter should reduce. The fourth attempt should be blocked server-side.
+7. Close and reopen the same browser without clearing its site data; the same guest session should remain.
+8. Clear site data or use another browser only after accepting that the guest data will not be recoverable.
