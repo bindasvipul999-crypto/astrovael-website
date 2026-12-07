@@ -64,11 +64,13 @@
   }
 
   async function showAccount(client, user) {
+    const identifier = user.phone || user.email || "verified account";
+    const identifierType = user.phone ? "mobile number" : user.email ? "email address" : "account";
     openModal(`
       <div class="eyebrow">ASTROVEDA ACCOUNT</div>
       <h2>You're signed in.</h2>
-      <p>Your account is connected to the mobile number <b>${escapeHTML(user.phone || "verified phone")}</b>.</p>
-      <p>Your birth details are saved in your secure account when you submit the birth profile form.</p>
+      <p>Your account is connected to the ${identifierType} <b>${escapeHTML(identifier)}</b>.</p>
+      <p>Your birth details are saved in your AstroVeda account when you submit the birth profile form.</p>
       <button class="btn btn-primary" id="accountSignOut">Log out</button>
     `);
     $("#accountSignOut")?.addEventListener("click", async () => {
@@ -86,30 +88,37 @@
     });
   }
 
-  async function showOtpVerification(client, phone) {
+  async function showOtpVerification(client, identifier, method) {
+    const isPhone = method === "phone";
+    const escapedIdentifier = escapeHTML(identifier);
     openModal(`
-      <div class="eyebrow">VERIFY YOUR MOBILE NUMBER</div>
+      <div class="eyebrow">VERIFY YOUR ${isPhone ? "MOBILE NUMBER" : "EMAIL ADDRESS"}</div>
       <h2>Enter your OTP.</h2>
-      <p>We sent a verification code to <b>${escapeHTML(phone)}</b>.</p>
+      <p>We sent a verification code to <b>${escapedIdentifier}</b>.</p>
       <form id="otpVerifyForm">
-        <div class="field"><label for="phoneOtp">6-digit verification code</label><input id="phoneOtp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></div>
+        <div class="field"><label for="loginOtp">6-digit verification code</label><input id="loginOtp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></div>
         <p class="form-error" id="otpError" role="alert" aria-live="polite"></p>
         <button class="btn btn-primary" type="submit">Verify and sign in</button>
       </form>
-      <p class="note">OTP delivery depends on the SMS provider configured for AstroVeda.</p>
+      <p class="note">${isPhone ? "SMS delivery depends on the configured provider and your carrier." : "Email delivery depends on Supabase SMTP settings. Public customer emails require custom SMTP."}</p>
+      <button class="btn btn-outline" type="button" id="switchLoginMethod">Use ${isPhone ? "email" : "mobile"} instead</button>
     `);
+    $("#switchLoginMethod")?.addEventListener("click", () => login(isPhone ? "email" : "phone"));
     $("#otpVerifyForm")?.addEventListener("submit", async event => {
       event.preventDefault();
-      const token = $("#phoneOtp")?.value.trim();
+      const token = $("#loginOtp")?.value.trim();
       const errorNode = $("#otpError");
       const button = $('button[type="submit"]', event.currentTarget);
-      if (!/^\d{6}$/.test(token || "")) {
+      if (!/^\\d{6}$/.test(token || "")) {
         errorNode.textContent = "Please enter the 6-digit code.";
         return;
       }
       button.disabled = true;
       button.textContent = "Verifying…";
-      const { data, error } = await client.auth.verifyOtp({ phone, token, type: "sms" });
+      const payload = isPhone
+        ? { phone: identifier, token, type: "sms" }
+        : { email: identifier, token, type: "email" };
+      const { data, error } = await client.auth.verifyOtp(payload);
       if (error) {
         errorNode.textContent = error.message || "The code could not be verified.";
         button.disabled = false;
@@ -118,11 +127,11 @@
       }
       closeModal();
       setAccountButton(data.session);
-      showToast("Mobile number verified. You're signed in.");
+      showToast(isPhone ? "Mobile number verified. You're signed in." : "Email verified. You're signed in.");
     });
   }
 
-  async function login() {
+  async function login(initialMethod = "phone", notice = "") {
     const client = authClient();
     if (!client) {
       openModal('<div class="eyebrow">ACCOUNT CONNECTION</div><h2>Supabase is not available.</h2><p>Please refresh the page. If the issue continues, check that the Supabase client scripts are loaded.</p>');
@@ -135,41 +144,83 @@
       return;
     }
 
-    openModal(`
-      <div class="eyebrow">SECURE CUSTOMER LOGIN</div>
-      <h2>Sign in with your mobile.</h2>
-      <p>Enter your mobile number with country code. For India, you can enter 10 digits or start with +91.</p>
-      <form id="phoneLoginForm">
-        <div class="field"><label for="loginPhone">Mobile number</label><input id="loginPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210" maxlength="20" required></div>
-        <p class="form-error" id="phoneLoginError" role="alert" aria-live="polite"></p>
-        <button class="btn btn-primary" type="submit">Send OTP</button>
-      </form>
-      <p class="note">By continuing, you agree to use your verified phone number for account access. SMS charges may apply depending on the provider.</p>
-    `);
+    const renderLogin = (method, message = "") => {
+      const isPhone = method === "phone";
+      openModal(`
+        <div class="eyebrow">SECURE CUSTOMER LOGIN</div>
+        <h2>Sign in to AstroVeda.</h2>
+        <p>Choose how you want to receive your one-time password.</p>
+        <div class="login-method-switch" role="group" aria-label="Choose login method">
+          <button type="button" class="btn ${isPhone ? "btn-primary" : "btn-outline"}" id="choosePhone">Mobile OTP</button>
+          <button type="button" class="btn ${!isPhone ? "btn-primary" : "btn-outline"}" id="chooseEmail">Email OTP</button>
+        </div>
+        ${isPhone ? `
+          <form id="phoneLoginForm">
+            <div class="field"><label for="loginPhone">Mobile number</label><input id="loginPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210" maxlength="20" required></div>
+            <p class="form-error" id="loginError" role="alert" aria-live="polite">${escapeHTML(message)}</p>
+            <button class="btn btn-primary" type="submit">Send SMS OTP</button>
+          </form>
+          <p class="note">SMS may incur charges after trial units are exhausted. During a Twilio trial, only verified test numbers can receive messages.</p>
+        ` : `
+          <form id="emailLoginForm">
+            <div class="field"><label for="loginEmail">Email address</label><input id="loginEmail" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required></div>
+            <p class="form-error" id="loginError" role="alert" aria-live="polite">${escapeHTML(message)}</p>
+            <button class="btn btn-primary" type="submit">Send Email OTP</button>
+          </form>
+          <p class="note">Email OTP to public customer addresses needs custom SMTP. Supabase's built-in sender is limited to team-authorized addresses and 2 emails/hour.</p>
+        `}
+        <p class="note">You can switch to the other method if one delivery channel is unavailable. Using email and phone separately may create separate accounts unless the two identities are linked later.</p>
+      `);
 
-    $("#phoneLoginForm")?.addEventListener("submit", async event => {
-      event.preventDefault();
-      const errorNode = $("#phoneLoginError");
-      const button = $('button[type="submit"]', event.currentTarget);
-      const phone = normalizePhoneNumber($("#loginPhone")?.value);
-      if (!phone) {
-        errorNode.textContent = "Enter a valid number with country code, for example +919876543210.";
-        return;
-      }
-      button.disabled = true;
-      button.textContent = "Sending OTP…";
-      const { error } = await client.auth.signInWithOtp({
-        phone,
-        options: { shouldCreateUser: true }
+      $("#choosePhone")?.addEventListener("click", () => renderLogin("phone"));
+      $("#chooseEmail")?.addEventListener("click", () => renderLogin("email"));
+
+      $("#phoneLoginForm")?.addEventListener("submit", async event => {
+        event.preventDefault();
+        const errorNode = $("#loginError");
+        const button = $('button[type="submit"]', event.currentTarget);
+        const phone = normalizePhoneNumber($("#loginPhone")?.value);
+        if (!phone) {
+          errorNode.textContent = "Enter a valid number with country code, for example +919876543210.";
+          return;
+        }
+        button.disabled = true;
+        button.textContent = "Sending SMS…";
+        const { error } = await client.auth.signInWithOtp({
+          phone,
+          options: { shouldCreateUser: true }
+        });
+        if (error) {
+          renderLogin("phone", error.message + " You can switch to Email OTP if SMS is not available.");
+          return;
+        }
+        await showOtpVerification(client, phone, "phone");
       });
-      if (error) {
-        errorNode.textContent = error.message + " If phone login is not enabled, configure Auth → Providers → Phone and an SMS provider in Supabase.";
-        button.disabled = false;
-        button.textContent = "Send OTP";
-        return;
-      }
-      await showOtpVerification(client, phone);
-    });
+
+      $("#emailLoginForm")?.addEventListener("submit", async event => {
+        event.preventDefault();
+        const errorNode = $("#loginError");
+        const button = $('button[type="submit"]', event.currentTarget);
+        const email = String($("#loginEmail")?.value || "").trim().toLowerCase();
+        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+          errorNode.textContent = "Please enter a valid email address.";
+          return;
+        }
+        button.disabled = true;
+        button.textContent = "Sending email…";
+        const { error } = await client.auth.signInWithOtp({
+          email,
+          options: { shouldCreateUser: true }
+        });
+        if (error) {
+          renderLogin("email", error.message + " Check Email Auth, the OTP template and SMTP settings.");
+          return;
+        }
+        await showOtpVerification(client, email, "email");
+      });
+    };
+
+    renderLogin(initialMethod, notice);
   }
 
   async function initialiseAuth() {
