@@ -94,7 +94,7 @@ The site’s code still needs an end-to-end browser test with a test number afte
 
 ## 8. Dual-channel customer login: Mobile OTP + Email OTP
 
-The website login modal now offers Mobile OTP and Email OTP choices. A customer can switch to the other delivery method if one channel is unavailable.
+The website login modal offers Mobile OTP and Email Link choices. The default email template sends a magic link, not a numeric code. A customer can switch to the other delivery method if one channel is unavailable.
 
 ### Email OTP test (no custom SMTP yet)
 
@@ -103,7 +103,7 @@ Supabase Email Auth / Email OTP is enabled by default. However, the built-in Sup
 - Is currently limited to 2 emails per hour.
 - Is best-effort and not meant for public customers.
 
-For a first test, use the email address already on the Supabase project team. If you need public Gmail/customer addresses, configure custom SMTP first.
+For a first test, use an email address already on the Supabase project team. The current website shows a check-your-email message and expects the user to click the default sign-in link. Public Gmail/customer addresses require custom SMTP.
 
 ### Make Supabase send a numeric email OTP
 
@@ -152,3 +152,14 @@ For OTP testing, prefer Twilio Verify rather than generic Programmable Messaging
 Do not enter a `VA...` Verify Service SID into the generic Twilio fields expecting an Account SID, Auth Token and Messaging Service SID. If using generic Twilio Programmable Messaging instead, those generic fields need the corresponding Twilio credentials and sender/Messaging Service configuration.
 
 Trial-only recipients and templates mean this is for controlled testing, not public customer traffic. After the trial or when its free units are exhausted, paid SMS usage applies. India carrier/DLT requirements still need review.
+
+### Temporary no-SMTP magic-link test: URL setup
+
+1. Open Authentication → URL Configuration.
+2. Set Site URL to the actual deployed AstroVeda website HTTPS URL.
+3. Under Redirect URLs, add the deployed site URL with a wildcard for its paths, e.g. `https://YOUR-SITE-DOMAIN/**`.
+4. Save.
+
+The current frontend passes the current page URL as `emailRedirectTo`. That URL must match the Redirect URLs allow-list. Copy the actual website URL from the browser address bar; do not use the placeholder literally.
+
+The default template cannot be edited on this page until Custom SMTP is configured. Do not paste an OTP body into the preview. Numeric email OTP is a later step: after custom SMTP is configured, edit both Magic Link/OTP and Confirm Signup templates to include `{{ .Token }}`.
