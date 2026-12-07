@@ -270,3 +270,65 @@ The Guest Chat experience now uses a server-side five-minute trial instead of a 
 4. Close and reopen Chat in the same browser. Remaining time should continue rather than reset.
 5. Wait until the timer expires. The composer should lock and the ₹99 recharge panel should appear.
 6. The recharge panel must clearly state payments are not live yet and must not collect money.
+
+## 15. Razorpay Starter Recharge — Test Mode setup
+
+The integration has been deployed, but no Razorpay credentials have been supplied to the backend yet. Do not enable Live Mode at this stage.
+
+### A. Generate Razorpay Test Mode API keys
+1. Sign in to the Razorpay Dashboard.
+2. Switch the Dashboard mode to Test Mode.
+3. Open Account & Settings → API Keys (under Website and app settings).
+4. Click Generate Key.
+5. Copy both the Test Mode Key ID (usually begins rzp_test_) and Key Secret. Save them securely; the full secret may only be shown at generation time.
+
+### B. Add three Supabase Function Secrets
+Open https://supabase.com/dashboard/project/dzmdmkovziytgixdbygt/functions/secrets and add:
+
+| Secret name | Value |
+|---|---|
+| RAZORPAY_KEY_ID | Test Mode Key ID |
+| RAZORPAY_KEY_SECRET | Test Mode Key Secret |
+| RAZORPAY_WEBHOOK_SECRET | A webhook secret you choose in Razorpay's webhook setup; use the exact same value in both places |
+
+Save the secrets. Do not send keys in chat, email, screenshots, GitHub, browser code or the iOS/Android package.
+
+### C. Register the Razorpay Test Mode webhook
+Webhook URL:
+
+https://dzmdmkovziytgixdbygt.supabase.co/functions/v1/razorpay-webhook
+
+1. In Razorpay Test Mode, open Account & Settings → Webhooks.
+2. Choose Add New Webhook.
+3. Paste the URL above.
+4. Enter the webhook secret. It must exactly match the Supabase secret RAZORPAY_WEBHOOK_SECRET.
+5. Subscribe to the order.paid event.
+6. Save.
+
+The webhook function is deployed with JWT verification disabled because Razorpay does not send a Supabase user JWT; it verifies Razorpay's X-Razorpay-Signature HMAC-SHA256 header against the raw request body before processing any event.
+
+### D. Test Mode checkout acceptance
+1. Open AstroVeda in Safari/Chrome and create a guest session.
+2. Let the 5-minute timer start with the first AI question.
+3. When the free trial ends, choose Continue to recharge.
+4. Enter an email and click the Supabase email verification link in the same browser to convert the guest session. The Supabase user ID stays the same, preserving the guest chart/chat.
+5. Open My Account → Recharge ₹99 · Get ₹20 bonus.
+6. Complete a Razorpay Test Mode payment using Razorpay's test payment instruments.
+7. Verify the payment is marked paid and the wallet ledger shows two distinct entries: ₹99 top-up + ₹20 bonus.
+8. Deliver the same order.paid webhook twice (or use Razorpay's resend/test tools). The wallet must not be credited twice.
+9. Confirm a failed/authorized-only payment does not credit the wallet.
+
+### Current launch boundary
+- ₹99 is the customer payment amount (9,900 paise).
+- ₹20 is a promotional, non-cash-withdrawable AstroVeda credit (2,000 paise); total wallet credit is ₹119.
+- Credits are attached to a permanent account. Guest users must first verify an email; linking the identity preserves the same Supabase user ID.
+- Paid chat price per minute / per session is not set yet. The integration therefore does not debit or unlock unlimited AI chat from the wallet. Finalise the tariff and implement server-side wallet debit before accepting Live Mode payments.
+- Refund handling, chargebacks, receipts/tax invoice details, payment reconciliation, privacy/terms and legal review remain launch gates.
+
+### Edge Functions
+
+| Function | JWT requirement | Purpose |
+|---|---:|---|
+| razorpay-create-order | Required | Fixed ₹99 order creation for signed-in permanent users |
+| razorpay-verify-payment | Required | Checkout signature and captured-payment verification |
+| razorpay-webhook | Disabled | Public Razorpay webhook; HMAC signature verification is mandatory inside the function |
