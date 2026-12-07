@@ -131,7 +131,7 @@
     });
   }
 
-  async function login(initialMethod = "phone", notice = "") {
+  async function login(initialMethod = "email", notice = "") {
     const client = authClient();
     if (!client) {
       openModal('<div class="eyebrow">ACCOUNT CONNECTION</div><h2>Supabase is not available.</h2><p>Please refresh the page. If the issue continues, check that the Supabase client scripts are loaded.</p>');
