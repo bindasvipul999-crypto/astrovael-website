@@ -56,3 +56,37 @@ Do not use customer birth information or onboard public users until these checks
 - Admin dashboard, support workflows, audit/reporting and production operations.
 
 The Supabase project is a backend foundation, not a complete production launch.
+
+
+## 6. Live AI chat and Kundli beta functions
+
+Two authenticated Edge Functions are deployed to this Supabase project:
+- `astro-chat` — OpenAI Responses API; verifies the caller and conversation owner, reads the latest chat context, writes assistant replies to the message history, and records AI usage.
+- `kundli-calculate` — resolves a saved birth city, calculates a beta sidereal chart, then writes it to `kundli_charts`. Chart reads are restricted to the owning authenticated user.
+
+Add these secrets in **Project → Edge Functions → Secrets** (or open the [Edge Function Secrets page](https://supabase.com/dashboard/project/dzmdmkovziytgixdbygt/functions/secrets)):
+
+| Secret key | Value |
+|---|---|
+| `OPENAI_API_KEY` | Your own OpenAI API key from the OpenAI developer platform |
+| `GEOAPIFY_API_KEY` | Your Geoapify geocoding API key |
+
+Optional:
+- `OPENAI_MODEL` — defaults to `gpt-6-luna` in the AI function.
+
+Never paste these secrets into GitHub, `supabase-config.js`, website JavaScript, or this chat. Add them only to the Supabase secrets page and click Save. New secrets are available to Edge Functions without redeploying.
+
+The current Kundli engine is marked **beta**, using Astronomy Engine 2.1.19, an IAE mean-Lahiri polynomial approximation, mean lunar node and whole-sign houses. It must be checked against independently calculated reference charts before claiming production precision. Birth-time daylight-saving gaps or ambiguous repeated times are rejected rather than guessed. Location lookup uses Geoapify; the free API plan currently advertises 3,000 requests/day, subject to its current terms and attribution requirements.
+
+## 7. Phone OTP setup and no-cost test numbers
+
+Supabase currently requires Phone provider enablement **and** an SMS provider configuration. Supported provider paths include Twilio, MessageBird, and Vonage; TextLocal is community-supported. India sending can have TRAI DLT requirements and SMS charges.
+
+For a safe, no-SMS test after the provider is configured:
+- Open **Authentication → Sign In / Providers → Phone**.
+- Find **Test Phone Numbers and OTPs**.
+- Add a test pair in international digits without plus or spaces, e.g. `919876543210=123456`.
+- Set a validity date and Save.
+- Use only a phone number you control, with a fixed test OTP that is not used elsewhere. This skips actual SMS delivery for that configured test number.
+
+The site’s code still needs an end-to-end browser test with a test number after these settings are saved.
