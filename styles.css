@@ -69,8 +69,11 @@ body.modal-open{overflow:hidden}
 
 
 /* City autocomplete: bilingual local matches + live Geoapify suggestions */
-.city-autocomplete-field{position:relative}
-.city-suggestions{position:absolute;z-index:50;top:100%;left:0;right:0;max-height:260px;overflow-y:auto;background:#fffdf9;border:1px solid #e7d1b5;border-radius:12px;box-shadow:0 12px 30px rgba(67,43,25,.15);padding:5px;margin-top:4px}
+.city-autocomplete-field{position:relative;z-index:1}
+.city-autocomplete-field:focus-within{z-index:20}
+.city-input-wrap{position:relative;width:100%}
+.city-input-wrap input{width:100%}
+.city-suggestions{position:absolute;z-index:100;top:calc(100% + 4px);left:0;right:0;max-height:min(260px,34vh);overflow-y:auto;background:#fffdf9;border:1px solid #e7d1b5;border-radius:12px;box-shadow:0 12px 30px rgba(67,43,25,.18);padding:5px}
 .city-suggestions[hidden]{display:none}
 .city-option{display:grid;grid-template-columns:1fr;gap:3px;width:100%;border:0;border-radius:8px;background:transparent;text-align:left;padding:10px 12px;cursor:pointer;color:#493528}
 .city-option:hover,.city-option[aria-selected="true"]{background:#fff1df}
