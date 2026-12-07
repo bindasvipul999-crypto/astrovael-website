@@ -249,6 +249,73 @@
     });
   }
 
+  async function generateKundli(client, birthProfileId) {
+    const result = $("#kundliResult");
+    const button = $("#generateKundli");
+    if (!result || !button) return;
+    button.disabled = true;
+    button.textContent = "Calculating your Kundli…";
+    result.innerHTML = '<p class="note">Resolving birthplace, timezone and planetary positions…</p>';
+    try {
+      const { data, error } = await client.functions.invoke("kundli-calculate", {
+        body: { birth_profile_id: birthProfileId }
+      });
+      if (error) {
+        let message = error.message || "Kundli calculation failed.";
+        if (error.context?.json) {
+          try {
+            const payload = await error.context.json();
+            message = payload.error || message;
+          } catch (_) { /* Use the SDK message. */ }
+        }
+        throw new Error(message);
+      }
+      if (data?.error) throw new Error(data.error);
+      const chart = data?.chart;
+      if (!chart) throw new Error("The calculator did not return chart data.");
+
+      const planets = (chart.planets || []).map(item =>
+        '<tr><td>' + escapeHTML(item.name) + '</td><td>' +
+        escapeHTML(item.sign_sanskrit || item.sign) + ' (' + escapeHTML(item.sign) + ')</td><td>' +
+        escapeHTML(Number(item.degree).toFixed(2)) + '°</td><td>' +
+        escapeHTML(item.house) + '</td><td>' + (item.retrograde ? 'R' : '—') + '</td></tr>'
+      ).join("");
+      const houses = (chart.houses || []).map(item =>
+        '<div class="kundli-house"><b>House ' + escapeHTML(item.house) + '</b><span>' +
+        escapeHTML(item.sign) + '</span></div>'
+      ).join("");
+      const dasha = chart.vimshottari?.current
+        ? '<p><b>Current Mahadasha:</b> ' + escapeHTML(chart.vimshottari.current.lord) +
+          '<br><b>Ends:</b> ' + escapeHTML(new Date(chart.vimshottari.current.end).toLocaleDateString()) + '</p>'
+        : '<p>Current Mahadasha is outside the displayed birth-cycle window; the dasha sequence is shown below.</p>';
+      const dashaRows = (chart.vimshottari?.schedule || []).map(item =>
+        '<tr><td>' + escapeHTML(item.lord) + '</td><td>' + escapeHTML(item.years) + ' years</td><td>' +
+        escapeHTML(new Date(item.start).toLocaleDateString()) + '</td><td>' +
+        escapeHTML(new Date(item.end).toLocaleDateString()) + '</td></tr>'
+      ).join("");
+
+      result.innerHTML =
+        '<section class="kundli-result"><div class="eyebrow">ASTROVEDA · KUNDLI BETA</div>' +
+        '<h3>Your Vedic birth chart</h3><p><b>Lagna:</b> ' + escapeHTML(chart.ascendant.sign_sanskrit) +
+        ' (' + escapeHTML(chart.ascendant.sign) + ') · ' + escapeHTML(Number(chart.ascendant.degree).toFixed(2)) + '°</p>' +
+        '<p><b>Moon Nakshatra:</b> ' + escapeHTML(chart.moon_nakshatra.name) + ' · Pada ' +
+        escapeHTML(chart.moon_nakshatra.pada) + ' · Lord ' + escapeHTML(chart.moon_nakshatra.lord) + '</p>' +
+        '<p><b>Birth location:</b> ' + escapeHTML(data.birth_place || "") + '<br><b>Timezone:</b> ' +
+        escapeHTML(data.chart.meta.timezone || "") + '</p>' +
+        '<h4>Planetary positions</h4><div class="table-scroll"><table class="kundli-table"><thead><tr><th>Planet</th><th>Sign</th><th>Degree</th><th>House</th><th>R</th></tr></thead><tbody>' + planets + '</tbody></table></div>' +
+        '<h4>Whole-sign houses</h4><div class="kundli-house-grid">' + houses + '</div>' +
+        '<h4>Vimshottari Mahadasha</h4>' + dasha +
+        '<div class="table-scroll"><table class="kundli-table"><thead><tr><th>Lord</th><th>Duration</th><th>Start</th><th>End</th></tr></thead><tbody>' + dashaRows + '</tbody></table></div>' +
+        '<p class="note">' + escapeHTML(chart.meta.accuracy_notice || "Beta chart; verify against trusted reference charts.") +
+        '</p><p class="note">Location lookup powered by Geoapify · OpenStreetMap contributors.</p></section>';
+      button.textContent = "Recalculate Kundli";
+    } catch (error) {
+      result.innerHTML = '<p class="form-error">' + escapeHTML(error.message || "Kundli calculation failed.") + '</p>';
+      button.disabled = false;
+      button.textContent = "Retry Kundli calculation";
+    }
+  }
+
   async function profileForm() {
     const client = authClient();
     if (!client) {
@@ -382,11 +449,14 @@
             .from("birth_profiles")
             .update(birthPayload)
             .eq("id", savedRows[0].id)
-            .eq("user_id", userData.user.id);
+            .eq("user_id", userData.user.id)
+            .select("id")
+            .single();
         } else {
-          birthWrite = await client.from("birth_profiles").insert(birthPayload);
+          birthWrite = await client.from("birth_profiles").insert(birthPayload).select("id").single();
         }
         if (birthWrite.error) throw birthWrite.error;
+        const birthProfileId = birthWrite.data.id;
 
         try { localStorage.removeItem(STORAGE_KEY); } catch (_) { /* Ignore unavailable browser storage. */ }
 
@@ -395,9 +465,11 @@
           <h2>Your details are saved.</h2>
           <p>Thanks, ${escapeHTML(data.name)}. Your birth profile has been saved to your AstroVeda account.</p>
           <div class="saved-summary"><b>Date:</b> ${escapeHTML(data.dob)}<br><b>Time:</b> ${escapeHTML(data.time)}<br><b>Birthplace:</b> ${escapeHTML(data.place)}</div>
-          <p><b>Why is the full Kundli not shown?</b><br>The validated astronomical calculation engine, city coordinates and historical timezone resolution are not connected yet. It would be misleading to invent planetary positions, Lagna, houses or Dasha.</p>
-          <button class="btn btn-primary" id="doneProfile">Done</button>
+          <button class="btn btn-primary" id="generateKundli">Generate my Vedic Kundli</button>
+          <div id="kundliResult" aria-live="polite"></div>
+          <button class="btn btn-secondary" id="doneProfile">Done</button>
         `);
+        $("#generateKundli")?.addEventListener("click", () => generateKundli(client, birthProfileId));
         $("#doneProfile")?.addEventListener("click", closeModal);
       } catch (saveError) {
         console.error("AstroVeda cloud profile save failed:", saveError);
@@ -408,39 +480,139 @@
     });
   }
 
-  function chat() {
+  async function chat() {
+    const client = authClient();
+    if (!client) {
+      showToast("AstroVeda account connection is unavailable. Please refresh the page.");
+      return;
+    }
+    const { data: authData, error: authError } = await client.auth.getUser();
+    if (authError || !authData.user) {
+      showToast("Please sign in before starting an AI conversation.");
+      await login();
+      return;
+    }
+    const userId = authData.user.id;
+
+    let language = "hinglish";
+    const { data: profileRow } = await client
+      .from("profiles")
+      .select("preferred_language")
+      .eq("id", userId)
+      .maybeSingle();
+    if (profileRow?.preferred_language) language = profileRow.preferred_language;
+
     openModal(`
-      <div class="eyebrow">AI ASTROLOGY COMPANION · DEMO</div>
+      <div class="eyebrow">ASTROVEDA · AI ASTROLOGY COMPANION</div>
       <h2>What would you like clarity on?</h2>
-      <p>Type your question in the box below. Press Enter or tap Send.</p>
+      <p>Ask in Hindi, Hinglish or English. AI answers are interpretive, not guaranteed predictions.</p>
       <div class="chatbox" id="chatbox" role="log" aria-live="polite" aria-relevant="additions">
-        <div class="bubble">Namaste! I'm AstroVeda's AI companion preview. You can explore career, relationships or personal growth. What is on your mind?</div>
+        <div class="bubble">Namaste! I’m AstroVeda’s AI companion. Ask about career, relationships or personal growth. For chart-specific interpretation, generate your Kundli first.</div>
       </div>
       <form class="chat-row" id="chatForm">
         <label class="visually-hidden" for="chatQuestion">Your question</label>
-        <input id="chatQuestion" name="question" type="text" placeholder="Write your question here..." autocomplete="off" maxlength="1000" required>
+        <input id="chatQuestion" name="question" type="text" placeholder="Write your question here..." autocomplete="off" maxlength="1200" required>
         <button class="btn btn-primary" type="submit">Send</button>
       </form>
-      <p class="note">Demo only: replies are scripted, not generated by a live AI model. No real birth-chart context is used.</p>
+      <p class="note">AI-generated information, not a human astrologer. No chart-specific details are used unless a verified chart exists in your account.</p>
     `);
-    $("#chatForm")?.addEventListener("submit", event => {
-      event.preventDefault();
-      const input = $("#chatQuestion");
-      const question = input?.value.trim();
-      if (!question) return;
-      const box = $("#chatbox");
-      const userBubble = document.createElement("div");
-      userBubble.className = "bubble user";
-      userBubble.textContent = question;
-      const replyBubble = document.createElement("div");
-      replyBubble.className = "bubble";
-      replyBubble.textContent = "Thanks for sharing. In the full service, AstroVeda will explain verified chart factors in context. This preview cannot calculate your chart or provide a personalised reading. Treat astrology as reflection, not certainty.";
-      box.append(userBubble, replyBubble);
-      input.value = "";
+
+    const box = $("#chatbox");
+    const form = $("#chatForm");
+    const input = $("#chatQuestion");
+    const sendButton = $('button[type="submit"]', form);
+    const addBubble = (text, kind = "") => {
+      const bubble = document.createElement("div");
+      bubble.className = kind === "user" ? "bubble user" : "bubble";
+      bubble.textContent = text;
+      box.appendChild(bubble);
       box.scrollTop = box.scrollHeight;
-      input.focus();
+      return bubble;
+    };
+
+    let conversationId = null;
+    const { data: recentConversation, error: recentError } = await client
+      .from("conversations")
+      .select("id, language")
+      .eq("user_id", userId)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (!recentError && recentConversation) {
+      conversationId = recentConversation.id;
+      language = recentConversation.language || language;
+      const { data: savedMessages } = await client
+        .from("messages")
+        .select("role, content")
+        .eq("conversation_id", conversationId)
+        .eq("user_id", userId)
+        .order("created_at", { ascending: true })
+        .limit(12);
+      if (savedMessages?.length) {
+        box.innerHTML = "";
+        savedMessages.forEach(message => addBubble(message.content, message.role === "user" ? "user" : ""));
+      }
+    } else {
+      const { data: createdConversation, error: createError } = await client
+        .from("conversations")
+        .insert({ user_id: userId, title: "AstroVeda conversation", language })
+        .select("id")
+        .single();
+      if (createError || !createdConversation?.id) {
+        addBubble("I could not create a conversation for your account. Please refresh and try again.");
+        form.querySelector("button").disabled = true;
+        return;
+      }
+      conversationId = createdConversation.id;
+    }
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const question = input.value.trim();
+      if (!question || sendButton.disabled) return;
+      input.value = "";
+      input.disabled = true;
+      sendButton.disabled = true;
+      sendButton.textContent = "Thinking…";
+      addBubble(question, "user");
+      const pending = addBubble("AstroVeda is preparing your response…");
+
+      try {
+        const { error: insertError } = await client.from("messages").insert({
+          conversation_id: conversationId,
+          user_id: userId,
+          role: "user",
+          content: question
+        });
+        if (insertError) throw insertError;
+
+        const { data, error } = await client.functions.invoke("astro-chat", {
+          body: { question, language, conversation_id: conversationId }
+        });
+        if (error) {
+          let detail = error.message || "The AI service could not respond.";
+          if (error.context?.json) {
+            try {
+              const body = await error.context.json();
+              detail = body.error || detail;
+            } catch (_) { /* Keep the SDK error text. */ }
+          }
+          throw new Error(detail);
+        }
+        if (data?.error) throw new Error(data.error);
+        pending.textContent = data?.reply || "The AI service returned an empty response.";
+        box.scrollTop = box.scrollHeight;
+      } catch (error) {
+        pending.textContent = error.message || "AI is temporarily unavailable. Please try again.";
+      } finally {
+        input.disabled = false;
+        sendButton.disabled = false;
+        sendButton.textContent = "Send";
+        input.focus();
+      }
     });
-    $("#chatQuestion")?.focus();
+    input?.focus();
   }
 
   const pageContent = {
