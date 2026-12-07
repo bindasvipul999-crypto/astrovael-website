@@ -158,7 +158,20 @@
       const unique = new Map();
       [...localItems, ...remoteItems].forEach(item => {
         const key = [item.city, item.state, item.country].join("|").toLocaleLowerCase();
-        if (item.city && !unique.has(key)) unique.set(key, item);
+        if (!item.city) return;
+        if (!unique.has(key)) {
+          unique.set(key, item);
+        } else if (item.source === "geoapify") {
+          const existing = unique.get(key);
+          unique.set(key, {
+            ...existing,
+            latitude: item.latitude,
+            longitude: item.longitude,
+            timezone_id: item.timezone_id,
+            confidence_city_level: item.confidence_city_level,
+            source: "geoapify"
+          });
+        }
       });
       items = [...unique.values()].slice(0, 8);
       if (!items.length) {
