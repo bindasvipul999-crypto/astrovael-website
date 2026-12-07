@@ -242,7 +242,7 @@
             help.textContent = "Live city suggestions are unavailable. Enter the full city, state and country, or try again later.";
           }
         }
-      }, 450);
+      }, 750);
     });
 
     list.addEventListener("click", event => {
