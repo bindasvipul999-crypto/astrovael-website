@@ -44,27 +44,25 @@ Deno.serve(async (req: Request) => {
   const authorization = req.headers.get("Authorization");
   if (!authorization?.startsWith("Bearer ")) return json({ error: "Sign in is required.", code: "AUTH_REQUIRED" }, 401);
 
-  let body: { question?: string; language?: string; conversation_id?: string };
+  let body: { action?: string; question?: string; language?: string; conversation_id?: string };
   try {
     body = await req.json();
   } catch (_) {
     return json({ error: "Invalid JSON request." }, 400);
   }
 
+  const action = body.action || "chat";
   const question = String(body.question ?? "").trim();
   const language = ["en", "hi", "hinglish"].includes(String(body.language)) ? String(body.language) : "hinglish";
   const conversationId = String(body.conversation_id ?? "");
-  if (!question || question.length > 1200) return json({ error: "Question must contain 1–1200 characters." }, 400);
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(conversationId)) {
-    return json({ error: "A valid conversation is required." }, 400);
-  }
 
-  const openAiKey = Deno.env.get("OPENAI_API_KEY");
-  if (!openAiKey) {
-    return json({
-      error: "AI service is not configured yet. Add OPENAI_API_KEY in Supabase Edge Function Secrets.",
-      code: "AI_NOT_CONFIGURED"
-    }, 503);
+  if (action === "chat") {
+    if (!question || question.length > 1200) return json({ error: "Question must contain 1–1200 characters." }, 400);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(conversationId)) {
+      return json({ error: "A valid conversation is required." }, 400);
+    }
+  } else if (action !== "trial_status") {
+    return json({ error: "Unsupported action." }, 400);
   }
 
   let keys: ReturnType<typeof getSupabaseKeys>;
@@ -85,8 +83,34 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false }
   });
 
-  let guestRemaining: number | null = null;
   const isGuest = userData.user.is_anonymous === true;
+
+  if (action === "trial_status") {
+    if (!isGuest) return json({ is_guest: false, trial_started: false, remaining_seconds: null });
+    const { data: statusRows, error: statusError } = await admin.rpc("get_guest_chat_trial_status", {
+      p_user_id: userData.user.id
+    });
+    if (statusError) return json({ error: "Could not load your free-trial status.", code: "TRIAL_STATUS_ERROR" }, 500);
+    const status = Array.isArray(statusRows) ? statusRows[0] : statusRows;
+    return json({
+      is_guest: true,
+      trial_started: Boolean(status?.trial_started),
+      remaining_seconds: Number(status?.remaining_seconds ?? 300),
+      expires_at: status?.expires_at ?? null,
+      expired: Boolean(status?.trial_started) && Number(status?.remaining_seconds ?? 0) <= 0
+    });
+  }
+
+  const openAiKey = Deno.env.get("OPENAI_API_KEY");
+  if (!openAiKey) {
+    return json({
+      error: "AI service is not configured yet. Add OPENAI_API_KEY in Supabase Edge Function Secrets.",
+      code: "AI_NOT_CONFIGURED"
+    }, 503);
+  }
+
+  let guestTrialRemaining: number | null = null;
+  let guestTrialExpiresAt: string | null = null;
 
   const { data: conversation, error: conversationError } = await admin
     .from("conversations")
@@ -98,19 +122,26 @@ Deno.serve(async (req: Request) => {
   if (conversationError || !conversation) return json({ error: "Conversation not found for this account." }, 404);
 
   if (isGuest) {
-    const { data: quotaRows, error: quotaError } = await admin.rpc("claim_guest_chat_question", {
+    const { data: trialRows, error: trialError } = await admin.rpc("claim_guest_chat_trial", {
       p_user_id: userData.user.id
     });
-    if (quotaError) return json({ error: "Guest question limit could not be checked. Please try again.", code: "GUEST_QUOTA_ERROR" }, 500);
-    const quota = Array.isArray(quotaRows) ? quotaRows[0] : quotaRows;
-    if (!quota?.allowed) {
+    if (trialError) return json({ error: "The free-trial timer could not be checked. Please try again.", code: "TRIAL_CHECK_ERROR" }, 500);
+    const trial = Array.isArray(trialRows) ? trialRows[0] : trialRows;
+    if (!trial?.allowed) {
+      const reason = trial?.code === "FAIR_USE_LIMIT"
+        ? "This guest session has reached its fair-use request limit. Sign in to continue."
+        : trial?.code === "RATE_LIMITED"
+          ? "Please wait a moment before sending another question."
+          : "Your 5-minute free chat trial has ended. Recharge will be available soon.";
       return json({
-        error: "You have used all 3 free AI questions in this guest session. Sign in when you are ready to continue. Your guest history remains tied to this browser session.",
-        code: "GUEST_LIMIT_REACHED",
-        guest_remaining: 0
-      }, 429);
+        error: reason,
+        code: trial?.code || "TRIAL_EXPIRED",
+        guest_trial_remaining_seconds: Number(trial?.remaining_seconds ?? 0),
+        guest_trial_expires_at: trial?.expires_at ?? null
+      }, trial?.code === "RATE_LIMITED" ? 429 : 402);
     }
-    guestRemaining = Number(quota.remaining);
+    guestTrialRemaining = Number(trial.remaining_seconds);
+    guestTrialExpiresAt = trial.expires_at;
   }
 
   const { data: chartRow } = await admin
@@ -237,6 +268,9 @@ Deno.serve(async (req: Request) => {
     model,
     chart_context_used: Boolean(chartRow?.chart_json),
     stored: !saveError,
-    ...(isGuest ? { guest_remaining: guestRemaining } : {})
+    ...(isGuest ? {
+      guest_trial_remaining_seconds: guestTrialRemaining,
+      guest_trial_expires_at: guestTrialExpiresAt
+    } : {})
   });
 });
