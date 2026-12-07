@@ -8,7 +8,7 @@ This is an **early integration preview** for AstroVeda. The integration branch a
 - Accessible modal behaviour: Escape to close, backdrop close, focus restoration and basic keyboard focus containment.
 - Birth details form with required-field validation, future-date rejection, optional email validation and safe HTML output.
 - Common city suggestions using a browser datalist. This is a curated starter list, not a live geocoding service and not an exhaustive global directory.
-- Supabase JavaScript client with phone OTP and email magic-link sign-in options, plus cloud birth-profile persistence. SMS and public-customer email delivery require provider configuration.
+- Supabase JavaScript client with phone OTP and email magic-link sign-in options, cross-tab session refresh, bilingual city suggestions and cloud birth-profile persistence. Live worldwide city suggestions and Kundli geocoding need the server-side Geoapify key.
 - Chat composer with visible input, Enter-to-send, max-length guard and safe text rendering.
 - Authenticated OpenAI Responses API Edge Function for AI chat; requires `OPENAI_API_KEY` in Supabase Function Secrets before real responses are available.
 - Authenticated beta Kundli calculation Edge Function; requires `GEOAPIFY_API_KEY` and independent chart validation before production use.
@@ -25,7 +25,7 @@ The following are **not active yet** and must not be advertised as available:
 3. Fully reviewed production privacy, consent, deletion/export, retention and support workflows.
 4. Live AI responses are not yet usable until `OPENAI_API_KEY` is added to Supabase Function Secrets; real-time AI voice is not implemented.
 5. Kundli beta code is deployed, but it requires `GEOAPIFY_API_KEY` and must pass independent reference-chart validation before production claims.
-6. City geocoding, latitude/longitude lookup, historical timezone and daylight-saving resolution are not production-certified.
+6. City geocoding and live worldwide city suggestions use the deployed Geoapify proxy; set GEOAPIFY_API_KEY in Supabase Function Secrets. Location accuracy and historical timezone/DST resolution still need independent checks.
 7. Kundli components such as Lagna, planetary longitudes, houses, Nakshatra, Dasha, divisional charts or compatibility calculations.
 8. Payment gateway, signed payment webhooks, subscriptions, refund/cancellation workflow or server-ledger wallet.
 9. Admin dashboard, customer support ticketing, analytics and audit logs.
