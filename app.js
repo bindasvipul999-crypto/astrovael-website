@@ -1044,8 +1044,8 @@
       } finally {
         input.disabled = guestLimitReached;
         sendButton.disabled = guestLimitReached;
-        sendButton.textContent = "Send";
-        input.focus();
+        sendButton.textContent = guestLimitReached ? "Guest limit reached" : "Send";
+        if (!guestLimitReached) input.focus();
       }
     });
     input?.focus();
