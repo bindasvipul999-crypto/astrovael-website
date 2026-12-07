@@ -105,6 +105,21 @@
     return window.astrovedaSupabase || null;
   }
 
+  async function ensureGuestSession(client) {
+    const { data: currentData, error: currentError } = await client.auth.getSession();
+    if (currentError) throw currentError;
+    if (currentData.session) return currentData.session;
+
+    const { data: guestData, error: guestError } = await client.auth.signInAnonymously();
+    if (guestError || !guestData?.session) {
+      const detail = guestError?.message || "Supabase did not create a guest session.";
+      throw new Error(
+        "Guest Mode is not enabled yet. In Supabase open Authentication → Sign In / Providers → Anonymous Sign-ins, switch it ON, save, then retry. (" + detail + ")"
+      );
+    }
+    return guestData.session;
+  }
+
   function normalizePhoneNumber(value) {
     let phone = String(value || "").trim().replace(/[\s().-]/g, "");
     if (/^\d{10}$/.test(phone)) phone = "+91" + phone;
@@ -294,9 +309,11 @@
   function setAccountButton(session) {
     const button = $("#loginBtn");
     if (button) {
-      button.textContent = session ? "My account" : "Log in";
-      button.setAttribute("aria-label", session ? "Open your AstroVeda account" : "Log in to AstroVeda");
+      const guest = session?.user?.is_anonymous === true;
+      button.textContent = guest ? "Guest mode" : session ? "My account" : "Log in";
+      button.setAttribute("aria-label", guest ? "View your temporary guest session" : session ? "Open your AstroVeda account" : "Log in to AstroVeda");
       button.dataset.signedIn = session ? "true" : "false";
+      button.dataset.guest = guest ? "true" : "false";
     }
   }
 
@@ -309,6 +326,17 @@
     } catch (error) {
       console.warn("AstroVeda could not refresh the login state:", error);
     }
+  }
+
+  function showGuestSessionInfo() {
+    openModal(`
+      <div class="eyebrow">ASTROVEDA · GUEST MODE</div>
+      <h2>You’re exploring without an account.</h2>
+      <p>Your chart and chat are attached to a temporary guest session. You can keep using AstroVeda in this browser without entering an email address or mobile number.</p>
+      <p><b>Important:</b> Guest sessions cannot currently be recovered on another device or after browser/site data is cleared. The option to convert this guest session into a permanent account while keeping its history is being prepared.</p>
+      <button class="btn btn-primary" id="guestContinue">Continue exploring</button>
+    `);
+    $("#guestContinue")?.addEventListener("click", closeModal);
   }
 
   async function showAccount(client, user) {
@@ -391,7 +419,11 @@
 
     const { data: userData, error: userError } = await client.auth.getUser();
     if (!userError && userData.user) {
-      await showAccount(client, userData.user);
+      if (userData.user.is_anonymous === true) {
+        showGuestSessionInfo();
+      } else {
+        await showAccount(client, userData.user);
+      }
       return;
     }
 
@@ -669,12 +701,20 @@
       return;
     }
 
-    const { data: sessionData, error: sessionError } = await client.auth.getSession();
-    if (sessionError || !sessionData.session) {
-      showToast("Please sign in with your mobile number before saving birth details.");
-      await login();
+    let session;
+    try {
+      session = await ensureGuestSession(client);
+    } catch (error) {
+      openModal(`
+        <div class="eyebrow">GUEST MODE SETUP</div>
+        <h2>One small setup step is needed.</h2>
+        <p>${escapeHTML(error.message)}</p>
+        <button class="btn btn-primary" id="guestSetupClose">Got it</button>
+      `);
+      $("#guestSetupClose")?.addEventListener("click", closeModal);
       return;
     }
+    const sessionData = { session };
 
     let profile = readProfile();
     try {
@@ -709,9 +749,10 @@
     }
 
     openModal(`
-      <div class="eyebrow">YOUR PERSONAL STARTING POINT</div>
+      <div class="eyebrow">FREE KUNDLI · NO LOGIN REQUIRED</div>
       <h2>Let's create your chart.</h2>
-      <p>Enter your birth details carefully. Birth time and birthplace affect chart calculations.</p>
+      <p>Enter your birth details carefully. Birth time and birthplace affect chart calculations. You can start as a guest—no email or mobile OTP needed.</p>
+      <p class="guest-session-note">Guest privacy: your details are saved to a temporary guest session so the chart can be calculated. Clear browser data or switch devices and you may lose access.</p>
       <form id="profileForm" novalidate>
         <div class="field"><label for="profileName">Name</label><input id="profileName" name="name" value="${escapeHTML(profile.name || "")}" placeholder="Your name" autocomplete="name" maxlength="80" required></div>
         <div class="field"><label for="profileEmail">Email (optional)</label><input id="profileEmail" name="email" type="email" value="${escapeHTML(profile.email || "")}" placeholder="you@example.com" autocomplete="email" maxlength="254"></div>
@@ -819,11 +860,13 @@
 
         try { localStorage.removeItem(STORAGE_KEY); } catch (_) { /* Ignore unavailable browser storage. */ }
 
+        const isGuestSession = userData.user.is_anonymous === true;
         openModal(`
-          <div class="eyebrow">DETAILS SAVED TO YOUR ACCOUNT</div>
+          <div class="eyebrow">${isGuestSession ? "GUEST SESSION · DETAILS SAVED" : "DETAILS SAVED TO YOUR ACCOUNT"}</div>
           <h2>Your details are saved.</h2>
-          <p>Thanks, ${escapeHTML(data.name)}. Your birth profile has been saved to your AstroVeda account.</p>
+          <p>Thanks, ${escapeHTML(data.name)}. ${isGuestSession ? "Your birth profile is attached to this temporary guest session. Keep using this browser to access it." : "Your birth profile has been saved to your AstroVeda account."}</p>
           <div class="saved-summary"><b>Date:</b> ${escapeHTML(data.dob)}<br><b>Time:</b> ${escapeHTML(data.time)}<br><b>Birthplace:</b> ${escapeHTML(data.place)}</div>
+          ${isGuestSession ? '<p class="guest-session-note">Guest sessions cannot yet be recovered on another device or after clearing browser data. Do not clear site data until you have saved what you need.</p>' : ""}
           <button class="btn btn-primary" id="generateKundli">Generate my Vedic Kundli</button>
           <div id="kundliResult" aria-live="polite"></div>
           <button class="btn btn-secondary" id="doneProfile">Done</button>
@@ -845,13 +888,21 @@
       showToast("AstroVeda account connection is unavailable. Please refresh the page.");
       return;
     }
-    const { data: authData, error: authError } = await client.auth.getUser();
-    if (authError || !authData.user) {
-      showToast("Please sign in before starting an AI conversation.");
-      await login();
+    let guestSession;
+    try {
+      guestSession = await ensureGuestSession(client);
+    } catch (error) {
+      openModal(`
+        <div class="eyebrow">GUEST AI CHAT</div>
+        <h2>One small setup step is needed.</h2>
+        <p>${escapeHTML(error.message)}</p>
+        <button class="btn btn-primary" id="guestChatSetupClose">Got it</button>
+      `);
+      $("#guestChatSetupClose")?.addEventListener("click", closeModal);
       return;
     }
-    const userId = authData.user.id;
+    const userId = guestSession.user.id;
+    const isGuest = guestSession.user.is_anonymous === true;
 
     let language = "hinglish";
     const { data: profileRow } = await client
@@ -865,6 +916,7 @@
       <div class="eyebrow">ASTROVEDA · AI ASTROLOGY COMPANION</div>
       <h2>What would you like clarity on?</h2>
       <p>Ask in Hindi, Hinglish or English. AI answers are interpretive, not guaranteed predictions.</p>
+      ${isGuest ? '<div class="guest-quota" id="guestQuota">Up to 3 free AI questions in this guest session.</div><p class="guest-session-note">No login required. This chat is temporary and is tied to this browser session.</p>' : ""}
       <div class="chatbox" id="chatbox" role="log" aria-live="polite" aria-relevant="additions">
         <div class="bubble">Namaste! I’m AstroVeda’s AI companion. Ask about career, relationships or personal growth. For chart-specific interpretation, generate your Kundli first.</div>
       </div>
@@ -951,19 +1003,41 @@
         });
         if (error) {
           let detail = error.message || "The AI service could not respond.";
+          let code = "";
           if (error.context?.json) {
             try {
               const body = await error.context.json();
               detail = body.error || detail;
+              code = body.code || "";
             } catch (_) { /* Keep the SDK error text. */ }
           }
-          throw new Error(detail);
+          const requestError = new Error(detail);
+          requestError.code = code;
+          throw requestError;
         }
-        if (data?.error) throw new Error(data.error);
+        if (data?.error) {
+          const requestError = new Error(data.error);
+          requestError.code = data.code || "";
+          throw requestError;
+        }
         pending.textContent = data?.reply || "The AI service returned an empty response.";
+        if (isGuest && Number.isInteger(data?.guest_remaining)) {
+          const quota = $("#guestQuota");
+          if (quota) quota.textContent = data.guest_remaining + " free AI question" + (data.guest_remaining === 1 ? "" : "s") + " remaining in this guest session.";
+          if (data.guest_remaining <= 0) {
+            input.disabled = true;
+            sendButton.disabled = true;
+            pending.textContent += "\\n\\nYou have used your 3 free guest questions. Your conversation remains temporary in this browser; create a full account in a future step to keep access across devices.";
+          }
+        }
         box.scrollTop = box.scrollHeight;
       } catch (error) {
         pending.textContent = error.message || "AI is temporarily unavailable. Please try again.";
+        if (error.code === "GUEST_LIMIT_REACHED") {
+          if ($("#guestQuota")) $("#guestQuota").textContent = "0 free AI questions remaining.";
+          input.disabled = true;
+          sendButton.disabled = true;
+        }
       } finally {
         input.disabled = false;
         sendButton.disabled = false;
@@ -1039,7 +1113,7 @@
   }
 
   function showPrivacy() {
-    openModal(`<div class="eyebrow">ASTROVEDA · PRIVACY</div><h2>Your details, your choice.</h2><p>AstroVeda uses Supabase Auth for mobile-number sign-in. When you submit the birth profile form and tick the consent box, your name, preferred language and birth details are saved to your AstroVeda account. Access to account records is restricted using database Row Level Security.</p><p>The AI chat on this version is still a scripted demo; it is not a live AI service. Do not submit information about another person unless you have their permission. Avoid relying on astrology for medical, legal or financial decisions.</p><p>For a production launch, AstroVeda still needs a published privacy policy, support contact, deletion/export process, security review and retention schedule. Do not treat this preview as a finished public service.</p>`);
+    openModal(`<div class="eyebrow">ASTROVEDA · PRIVACY</div><h2>Your details, your choice.</h2><p>AstroVeda can create a temporary Supabase guest session without collecting an email address or phone number. When you submit the birth profile form and tick the consent box, your name, preferred language and birth details are saved to that guest session or to your signed-in account. Guest-session data is tied to the current browser session and may not be recoverable after clearing site data or switching devices. Access to records is restricted using database Row Level Security.</p><p>The AI chat on this version is still a scripted demo; it is not a live AI service. Do not submit information about another person unless you have their permission. Avoid relying on astrology for medical, legal or financial decisions.</p><p>For a production launch, AstroVeda still needs a published privacy policy, support contact, deletion/export process, security review and retention schedule. Do not treat this preview as a finished public service.</p>`);
   }
 
   function showTerms() {
