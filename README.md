@@ -14,7 +14,7 @@ This is an **early integration preview** for AstroVeda. The integration branch a
 - Authenticated beta Kundli calculation Edge Function; requires `GEOAPIFY_API_KEY` and independent chart validation before production use.
 - Browser speech-synthesis feature detection and graceful fallback.
 - Functional mobile navigation, Privacy, Terms, Contact, and plan preview actions.
-- PWA manifest, icons and a service worker with cache versioning, old-cache cleanup, same-origin handling and network-first navigation fallback.
+- Install App action for supported browsers, iOS Add to Home Screen guidance, PWA manifest, icons and a service worker with cache versioning, old-cache cleanup, same-origin handling and network-first navigation fallback.
 - Keyboard focus styles and reduced-motion support.
 
 ## Important boundaries before public customer launch
