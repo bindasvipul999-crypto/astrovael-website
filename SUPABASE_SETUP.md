@@ -243,3 +243,10 @@ AstroVeda now uses Supabase Anonymous Auth for visitors who want to try the prod
 6. Submit a question. After a successful answer, the remaining counter should reduce. The fourth attempt should be blocked server-side.
 7. Close and reopen the same browser without clearing its site data; the same guest session should remain.
 8. Clear site data or use another browser only after accepting that the guest data will not be recoverable.
+
+
+## 12. Installable app (PWA)
+
+AstroVeda now exposes an **Install App** action in supported browsers. On Android/desktop browsers that fire `beforeinstallprompt`, the button opens the native install prompt. On iPhone/iPad Safari it explains Add to Home Screen steps. The site already includes a web app manifest, 192/512 PNG icons, and a service worker.
+
+This is the fastest app-like distribution path for the current 1–2 day MVP. It is not a native APK or Play Store listing. A Google Play Android package can be produced later as a Trusted Web Activity (TWA) using Bubblewrap and Digital Asset Links. Play Store release and billing-policy compliance remain separate tasks.
