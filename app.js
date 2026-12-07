@@ -10,27 +10,82 @@
   let lastFocused = null;
   let toastTimer = null;
 
-  const cities = [
-    "Delhi, India","New Delhi, India","Gurugram, Haryana, India","Noida, Uttar Pradesh, India",
-    "Faridabad, Haryana, India","Mumbai, Maharashtra, India","Pune, Maharashtra, India",
-    "Bengaluru, Karnataka, India","Hyderabad, Telangana, India","Chennai, Tamil Nadu, India",
-    "Kolkata, West Bengal, India","Ahmedabad, Gujarat, India","Jaipur, Rajasthan, India",
-    "Lucknow, Uttar Pradesh, India","Kanpur, Uttar Pradesh, India","Patna, Bihar, India",
-    "Chandigarh, India","Amritsar, Punjab, India","Ludhiana, Punjab, India",
-    "Indore, Madhya Pradesh, India","Bhopal, Madhya Pradesh, India","Nagpur, Maharashtra, India",
-    "Surat, Gujarat, India","Vadodara, Gujarat, India","Nashik, Maharashtra, India",
-    "Goa, India","Kochi, Kerala, India","Thiruvananthapuram, Kerala, India",
-    "Coimbatore, Tamil Nadu, India","Visakhapatnam, Andhra Pradesh, India",
-    "Bhubaneswar, Odisha, India","Ranchi, Jharkhand, India","Dehradun, Uttarakhand, India",
-    "Shimla, Himachal Pradesh, India","Srinagar, Jammu and Kashmir, India","Guwahati, Assam, India",
-    "Siliguri, West Bengal, India","Varanasi, Uttar Pradesh, India","Agra, Uttar Pradesh, India",
-    "Meerut, Uttar Pradesh, India","Jodhpur, Rajasthan, India","Udaipur, Rajasthan, India",
-    "London, United Kingdom","New York, USA","Los Angeles, USA","Toronto, Canada",
-    "Vancouver, Canada","Dubai, UAE","Abu Dhabi, UAE","Singapore","Sydney, Australia",
-    "Melbourne, Australia","Auckland, New Zealand","Doha, Qatar","Riyadh, Saudi Arabia",
-    "Paris, France","Berlin, Germany","Amsterdam, Netherlands","Tokyo, Japan","Hong Kong",
-    "Kathmandu, Nepal","Dhaka, Bangladesh"
-  ];
+  const cityDirectory = [
+    { city:"Saharanpur", state:"Uttar Pradesh", country:"India", aliases:["सहारनपुर","Saharanpur"] },
+    { city:"Delhi", state:"Delhi", country:"India", aliases:["दिल्ली","New Delhi","नई दिल्ली"] },
+    { city:"Gurugram", state:"Haryana", country:"India", aliases:["गुरुग्राम","Gurgaon","गुड़गांव"] },
+    { city:"Noida", state:"Uttar Pradesh", country:"India", aliases:["नोएडा"] },
+    { city:"Faridabad", state:"Haryana", country:"India", aliases:["फरीदाबाद"] },
+    { city:"Ghaziabad", state:"Uttar Pradesh", country:"India", aliases:["गाजियाबाद","ग़ाज़ियाबाद"] },
+    { city:"Meerut", state:"Uttar Pradesh", country:"India", aliases:["मेरठ"] },
+    { city:"Muzaffarnagar", state:"Uttar Pradesh", country:"India", aliases:["मुजफ्फरनगर","मुज़फ्फरनगर"] },
+    { city:"Dehradun", state:"Uttarakhand", country:"India", aliases:["देहरादून"] },
+    { city:"Haridwar", state:"Uttarakhand", country:"India", aliases:["हरिद्वार"] },
+    { city:"Roorkee", state:"Uttarakhand", country:"India", aliases:["रुड़की"] },
+    { city:"Lucknow", state:"Uttar Pradesh", country:"India", aliases:["लखनऊ"] },
+    { city:"Kanpur", state:"Uttar Pradesh", country:"India", aliases:["कानपुर"] },
+    { city:"Agra", state:"Uttar Pradesh", country:"India", aliases:["आगरा"] },
+    { city:"Varanasi", state:"Uttar Pradesh", country:"India", aliases:["वाराणसी","Banaras","काशी"] },
+    { city:"Prayagraj", state:"Uttar Pradesh", country:"India", aliases:["प्रयागराज","Allahabad","इलाहाबाद"] },
+    { city:"Bareilly", state:"Uttar Pradesh", country:"India", aliases:["बरेली"] },
+    { city:"Moradabad", state:"Uttar Pradesh", country:"India", aliases:["मुरादाबाद"] },
+    { city:"Aligarh", state:"Uttar Pradesh", country:"India", aliases:["अलीगढ़"] },
+    { city:"Mathura", state:"Uttar Pradesh", country:"India", aliases:["मथुरा"] },
+    { city:"Jaipur", state:"Rajasthan", country:"India", aliases:["जयपुर"] },
+    { city:"Jodhpur", state:"Rajasthan", country:"India", aliases:["जोधपुर"] },
+    { city:"Udaipur", state:"Rajasthan", country:"India", aliases:["उदयपुर"] },
+    { city:"Kota", state:"Rajasthan", country:"India", aliases:["कोटा"] },
+    { city:"Mumbai", state:"Maharashtra", country:"India", aliases:["मुंबई","Bombay"] },
+    { city:"Pune", state:"Maharashtra", country:"India", aliases:["पुणे"] },
+    { city:"Nagpur", state:"Maharashtra", country:"India", aliases:["नागपुर"] },
+    { city:"Nashik", state:"Maharashtra", country:"India", aliases:["नासिक"] },
+    { city:"Bengaluru", state:"Karnataka", country:"India", aliases:["बेंगलुरु","Bangalore"] },
+    { city:"Mysuru", state:"Karnataka", country:"India", aliases:["मैसूर","Mysore"] },
+    { city:"Hyderabad", state:"Telangana", country:"India", aliases:["हैदराबाद"] },
+    { city:"Chennai", state:"Tamil Nadu", country:"India", aliases:["चेन्नई","Madras"] },
+    { city:"Coimbatore", state:"Tamil Nadu", country:"India", aliases:["कोयंबटूर"] },
+    { city:"Kolkata", state:"West Bengal", country:"India", aliases:["कोलकाता","Calcutta"] },
+    { city:"Siliguri", state:"West Bengal", country:"India", aliases:["सिलीगुड़ी"] },
+    { city:"Ahmedabad", state:"Gujarat", country:"India", aliases:["अहमदाबाद"] },
+    { city:"Surat", state:"Gujarat", country:"India", aliases:["सूरत"] },
+    { city:"Vadodara", state:"Gujarat", country:"India", aliases:["वडोदरा","Baroda"] },
+    { city:"Rajkot", state:"Gujarat", country:"India", aliases:["राजकोट"] },
+    { city:"Indore", state:"Madhya Pradesh", country:"India", aliases:["इंदौर"] },
+    { city:"Bhopal", state:"Madhya Pradesh", country:"India", aliases:["भोपाल"] },
+    { city:"Gwalior", state:"Madhya Pradesh", country:"India", aliases:["ग्वालियर"] },
+    { city:"Jabalpur", state:"Madhya Pradesh", country:"India", aliases:["जबलपुर"] },
+    { city:"Patna", state:"Bihar", country:"India", aliases:["पटना"] },
+    { city:"Gaya", state:"Bihar", country:"India", aliases:["गया"] },
+    { city:"Ranchi", state:"Jharkhand", country:"India", aliases:["रांची"] },
+    { city:"Jamshedpur", state:"Jharkhand", country:"India", aliases:["जमशेदपुर"] },
+    { city:"Bhubaneswar", state:"Odisha", country:"India", aliases:["भुवनेश्वर"] },
+    { city:"Cuttack", state:"Odisha", country:"India", aliases:["कटक"] },
+    { city:"Guwahati", state:"Assam", country:"India", aliases:["गुवाहाटी"] },
+    { city:"Chandigarh", state:"Chandigarh", country:"India", aliases:["चंडीगढ़"] },
+    { city:"Amritsar", state:"Punjab", country:"India", aliases:["अमृतसर"] },
+    { city:"Ludhiana", state:"Punjab", country:"India", aliases:["लुधियाना"] },
+    { city:"Jalandhar", state:"Punjab", country:"India", aliases:["जालंधर"] },
+    { city:"Shimla", state:"Himachal Pradesh", country:"India", aliases:["शिमला"] },
+    { city:"Srinagar", state:"Jammu and Kashmir", country:"India", aliases:["श्रीनगर"] },
+    { city:"Jammu", state:"Jammu and Kashmir", country:"India", aliases:["जम्मू"] },
+    { city:"Kochi", state:"Kerala", country:"India", aliases:["कोच्चि","Cochin"] },
+    { city:"Thiruvananthapuram", state:"Kerala", country:"India", aliases:["तिरुवनंतपुरम","Trivandrum"] },
+    { city:"Visakhapatnam", state:"Andhra Pradesh", country:"India", aliases:["विशाखापत्तनम","Vizag"] },
+    { city:"Vijayawada", state:"Andhra Pradesh", country:"India", aliases:["विजयवाड़ा"] },
+    { city:"Goa", state:"Goa", country:"India", aliases:["गोवा","Panaji","पणजी"] },
+    { city:"London", state:"England", country:"United Kingdom", aliases:[] },
+    { city:"New York", state:"New York", country:"United States", aliases:["NYC"] },
+    { city:"Toronto", state:"Ontario", country:"Canada", aliases:[] },
+    { city:"Dubai", state:"Dubai", country:"United Arab Emirates", aliases:[] },
+    { city:"Singapore", state:"Singapore", country:"Singapore", aliases:[] },
+    { city:"Sydney", state:"New South Wales", country:"Australia", aliases:[] },
+    { city:"Kathmandu", state:"Bagmati", country:"Nepal", aliases:["काठमांडू"] },
+    { city:"Dhaka", state:"Dhaka", country:"Bangladesh", aliases:["ढाका"] }
+  ].map(item => ({
+    ...item,
+    label: [item.city, item.state, item.country].filter(Boolean).join(", "),
+    search: [item.city, item.state, item.country, ...(item.aliases || [])].join(" ").normalize("NFKC").toLocaleLowerCase()
+  }));
 
   function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -58,9 +113,172 @@
     return /^\+[1-9]\d{7,14}$/.test(phone) ? phone : null;
   }
 
+  function citySearchText(value) {
+    return String(value || "").normalize("NFKC").toLocaleLowerCase().trim();
+  }
+
+  function localCityMatches(query) {
+    const needle = citySearchText(query);
+    if (!needle) return [];
+    return cityDirectory
+      .filter(item => item.search.includes(needle))
+      .slice(0, 7)
+      .map(item => ({
+        label: item.label + (item.aliases?.length ? " · " + item.aliases[0] : ""),
+        city: item.city,
+        state: item.state,
+        country: item.country,
+        latitude: null,
+        longitude: null,
+        timezone_id: null,
+        source: "local"
+      }));
+  }
+
+  function bindCityAutocomplete(input, client) {
+    const list = $("#citySuggestions");
+    const help = $("#cityHelp");
+    if (!input || !list) return () => null;
+
+    let selected = null;
+    let items = [];
+    let activeIndex = -1;
+    let debounceTimer = null;
+    let requestNumber = 0;
+
+    const close = () => {
+      list.hidden = true;
+      list.innerHTML = "";
+      input.setAttribute("aria-expanded", "false");
+      activeIndex = -1;
+    };
+
+    const draw = (query, remoteItems = []) => {
+      const localItems = localCityMatches(query);
+      const unique = new Map();
+      [...localItems, ...remoteItems].forEach(item => {
+        const key = [item.city, item.state, item.country].join("|").toLocaleLowerCase();
+        if (item.city && !unique.has(key)) unique.set(key, item);
+      });
+      items = [...unique.values()].slice(0, 8);
+      if (!items.length) {
+        if (query.trim().length >= 2) {
+          list.innerHTML = '<div class="city-empty">No matching city yet. Add the city, state and country, or try another spelling.</div>';
+          list.hidden = false;
+          input.setAttribute("aria-expanded", "true");
+        } else {
+          close();
+        }
+        return;
+      }
+      list.innerHTML = items.map((item, index) =>
+        '<button type="button" class="city-option" role="option" aria-selected="false" data-city-index="' + index + '">' +
+          '<span class="city-option-name">' + escapeHTML(item.city) + '</span>' +
+          '<span class="city-option-meta">' + escapeHTML([item.state, item.country].filter(Boolean).join(", ")) + '</span>' +
+          (item.source === "local" ? '<span class="city-option-alias">' + escapeHTML((cityDirectory.find(c => c.city === item.city && c.state === item.state)?.aliases || [])[0] || "") + '</span>' : '') +
+        '</button>'
+      ).join("");
+      list.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+      activeIndex = -1;
+    };
+
+    const choose = index => {
+      const item = items[index];
+      if (!item) return;
+      selected = item;
+      input.value = [item.city, item.state, item.country].filter(Boolean).join(", ");
+      input.dataset.citySelected = "true";
+      close();
+      if (help) help.textContent = "Selected city: " + input.value + ". You can change it by typing again.";
+    };
+
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-autocomplete", "list");
+    input.setAttribute("aria-controls", "citySuggestions");
+    input.setAttribute("aria-expanded", "false");
+
+    input.addEventListener("input", () => {
+      selected = null;
+      delete input.dataset.citySelected;
+      const query = input.value.trim();
+      draw(query);
+      if (help) help.textContent = "Search in English or Hindi. Choose a city suggestion to save its state and country.";
+      requestNumber++;
+      const thisRequest = requestNumber;
+      clearTimeout(debounceTimer);
+      if (query.length < 3) return;
+      debounceTimer = setTimeout(async () => {
+        if (!client) return;
+        try {
+          const { data, error } = await client.functions.invoke("location-suggest", { body: { query } });
+          if (thisRequest !== requestNumber || input.value.trim() !== query) return;
+          if (!error && Array.isArray(data?.suggestions)) draw(query, data.suggestions);
+        } catch (error) {
+          console.warn("AstroVeda live city suggestions unavailable:", error);
+        }
+      }, 450);
+    });
+
+    list.addEventListener("click", event => {
+      const option = event.target.closest("[data-city-index]");
+      if (!option) return;
+      choose(Number(option.dataset.cityIndex));
+    });
+    list.addEventListener("pointerdown", event => {
+      if (event.target.closest("[data-city-index]")) event.preventDefault();
+    });
+
+    input.addEventListener("keydown", event => {
+      if (list.hidden || !items.length) return;
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        activeIndex = Math.min(activeIndex + 1, items.length - 1);
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        activeIndex = Math.max(activeIndex - 1, 0);
+      } else if (event.key === "Enter" && activeIndex >= 0) {
+        event.preventDefault();
+        choose(activeIndex);
+        return;
+      } else if (event.key === "Escape") {
+        close();
+        return;
+      } else {
+        return;
+      }
+      $(".city-option", list).forEach((option, index) => {
+        option.setAttribute("aria-selected", index === activeIndex ? "true" : "false");
+      });
+    });
+
+    input.addEventListener("blur", () => {
+      setTimeout(() => {
+        if (!list.contains(document.activeElement)) close();
+      }, 120);
+    });
+
+    return () => selected;
+  }
+
   function setAccountButton(session) {
     const button = $("#loginBtn");
-    if (button) button.textContent = session ? "My account" : "Log in";
+    if (button) {
+      button.textContent = session ? "My account" : "Log in";
+      button.setAttribute("aria-label", session ? "Open your AstroVeda account" : "Log in to AstroVeda");
+      button.dataset.signedIn = session ? "true" : "false";
+    }
+  }
+
+  async function refreshAuthState() {
+    const client = authClient();
+    if (!client) return;
+    try {
+      const { data, error } = await client.auth.getSession();
+      if (!error) setAccountButton(data.session || null);
+    } catch (error) {
+      console.warn("AstroVeda could not refresh the login state:", error);
+    }
   }
 
   async function showAccount(client, user) {
@@ -233,7 +451,7 @@
           <div class="eyebrow">CHECK YOUR EMAIL</div>
           <h2>Your sign-in link is on its way.</h2>
           <p>We sent a secure sign-in link to <b>${escapeHTML(email)}</b>.</p>
-          <p>Open that inbox in this browser and click <b>Sign in</b>. AstroVeda will reopen with your account signed in automatically. No numeric code is needed for this temporary email-link flow.</p>
+          <p>Open this link in the same browser where you started AstroVeda login. After the link opens, return to the AstroVeda tab; its account button will refresh automatically. If Gmail opens an in-app browser, use its menu to choose Open in Chrome or Safari. No numeric code is needed for this temporary email-link flow.</p>
           <p class="note">If the link opens another tab, use the same browser where you started login. The destination must be allowed in Supabase Authentication → URL Configuration.</p>
           <button class="btn btn-primary" id="emailLinkDone">Done</button>
         `);
@@ -250,9 +468,25 @@
       setAccountButton(null);
       return;
     }
-    const { data, error } = await client.auth.getSession();
-    if (!error) setAccountButton(data.session);
-    client.auth.onAuthStateChange((event, session) => { setAccountButton(session); if (event === "SIGNED_IN" && session?.user?.email) showToast("Email sign-in successful. Welcome to AstroVeda."); });
+
+    // Subscribe first so a magic-link callback cannot be missed during initial session loading.
+    client.auth.onAuthStateChange((event, session) => {
+      setAccountButton(session || null);
+      if (event === "SIGNED_IN" && session?.user?.email) {
+        showToast("Email sign-in successful. Welcome to AstroVeda.");
+      }
+      if (event === "SIGNED_OUT") setAccountButton(null);
+    });
+
+    await refreshAuthState();
+
+    // A magic link can open a new tab or browser view. Re-check the persisted session
+    // whenever the original AstroVeda tab becomes visible/focused again.
+    window.addEventListener("focus", refreshAuthState);
+    window.addEventListener("pageshow", refreshAuthState);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) refreshAuthState();
+    });
   }
 
   function readProfile() {
@@ -443,7 +677,7 @@
         <div class="field"><label for="profileEmail">Email (optional)</label><input id="profileEmail" name="email" type="email" value="${escapeHTML(profile.email || "")}" placeholder="you@example.com" autocomplete="email" maxlength="254"></div>
         <div class="field"><label for="profileDob">Date of birth</label><input id="profileDob" name="dob" type="date" value="${escapeHTML(profile.dob || "")}" max="${new Date().toISOString().slice(0,10)}" required></div>
         <div class="field"><label for="profileTime">Time of birth</label><input id="profileTime" name="time" type="time" value="${escapeHTML(profile.time || "")}" required><small class="field-hint">Use local birth time. If unknown, do not guess; an accurate chart may not be possible.</small></div>
-        <div class="field"><label for="birthPlace">Birth city / country</label><input id="birthPlace" name="place" list="cityOptions" value="${escapeHTML(profile.place || "")}" placeholder="Start typing, e.g. Gurugram" autocomplete="off" maxlength="120" required><datalist id="cityOptions">${cities.map(city => `<option value="${escapeHTML(city)}"></option>`).join("")}</datalist><small class="field-hint">Suggestions are a starter list, not a live global city lookup. If your city is missing, enter its full city and country name.</small></div>
+        <div class="field city-autocomplete-field"><label for="birthPlace">Birth city / country</label><input id="birthPlace" name="place" value="${escapeHTML(profile.place || "")}" placeholder="Type Saharanpur / सहारनपुर or another city" autocomplete="off" maxlength="120" aria-autocomplete="list" aria-controls="citySuggestions" aria-expanded="false" required><div id="citySuggestions" class="city-suggestions" role="listbox" hidden></div><small class="field-hint" id="cityHelp">Type at least 2 letters in English or Hindi and choose the correct city, state and country from suggestions.</small></div>
         <div class="field"><label for="profileLanguage">Preferred language</label><select id="profileLanguage" name="language"><option ${profile.language === "English" ? "selected" : ""}>English</option><option ${profile.language === "Hindi" ? "selected" : ""}>Hindi</option><option ${profile.language === "Hinglish" ? "selected" : ""}>Hinglish</option></select></div>
         <div class="consent-row"><input id="profileConsent" name="consent" type="checkbox" required><label for="profileConsent">I consent to AstroVeda saving these birth details to my account so they can be used for astrology features. I understand I can request deletion.</label></div>
         <p class="form-error" id="profileError" role="alert" aria-live="polite"></p>
@@ -451,6 +685,8 @@
       </form>
       <p class="note">Your birth details are saved to your signed-in AstroVeda account. Do not enter another person's details without their permission. The chart preview still does not generate verified planetary positions.</p>
     `);
+
+    const getSelectedCity = bindCityAutocomplete($("#birthPlace"), client);
 
     $("#profileForm")?.addEventListener("submit", async event => {
       event.preventDefault();
@@ -475,9 +711,11 @@
         return;
       }
 
+      const selectedCity = getSelectedCity();
       data.name = data.name.trim();
       data.place = data.place.trim();
       data.email = (data.email || "").trim();
+      if (selectedCity) data.place = [selectedCity.city, selectedCity.state, selectedCity.country].filter(Boolean).join(", ");
       submitButton.disabled = true;
       submitButton.textContent = "Saving securely…";
       error.textContent = "";
@@ -496,14 +734,23 @@
         if (profileWriteError) throw profileWriteError;
 
         const placeParts = data.place.split(",").map(part => part.trim()).filter(Boolean);
+        const birthCity = selectedCity
+          ? [selectedCity.city, selectedCity.state].filter(Boolean).join(", ")
+          : (placeParts.length > 2 ? placeParts.slice(0, -1).join(", ") : data.place);
+        const birthCountry = selectedCity
+          ? selectedCity.country
+          : (placeParts.length > 1 ? placeParts[placeParts.length - 1] : null);
         const birthPayload = {
           user_id: userData.user.id,
           label: "My birth profile",
           birth_date: data.dob,
           birth_time: data.time,
           birth_time_known: true,
-          birth_city: data.place,
-          birth_country: placeParts.length > 1 ? placeParts[placeParts.length - 1] : null,
+          birth_city: birthCity,
+          birth_country: birthCountry,
+          latitude: selectedCity?.latitude ?? null,
+          longitude: selectedCity?.longitude ?? null,
+          timezone_id: selectedCity?.timezone_id ?? null,
           consented_at: new Date().toISOString()
         };
 
