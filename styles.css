@@ -92,3 +92,9 @@ body.modal-open{overflow:hidden}
 .chatbox .bubble{white-space:pre-line;font-size:12px;line-height:1.7;max-width:94%;padding:11px 13px}
 .chatbox .bubble:not(.user){border:1px solid #f0dfca}
 .chatbox .bubble.user{white-space:pre-wrap}
+
+
+/* PWA install action */
+.install-app-btn{border:1px solid #e6caa8;border-radius:999px;padding:9px 13px;color:#8b5b30;font-weight:750}
+.install-app-btn[hidden]{display:none!important}
+.install-steps{padding-left:22px;line-height:1.8;color:#6f5a4a;font-size:13px}
