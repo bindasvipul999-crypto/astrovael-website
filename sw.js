@@ -1,4 +1,4 @@
-const CACHE_NAME = "astroveda-supabase-v1";
+const CACHE_NAME = "astroveda-supabase-v2";
 const APP_FILES = [
   "./",
   "./index.html",
