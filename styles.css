@@ -38,3 +38,9 @@ body.modal-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Supabase profile consent control */
+.consent-row{display:flex;align-items:flex-start;gap:10px;margin:16px 0;padding:12px;background:#fff1df;border:1px solid #ecd8bd;border-radius:10px}
+.consent-row input{width:16px;height:16px;flex:0 0 16px;margin:2px 0 0;accent-color:#d9852f}
+.consent-row label{font-size:10px;line-height:1.55;color:#655448;font-weight:650}
