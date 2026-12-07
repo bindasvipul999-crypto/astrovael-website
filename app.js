@@ -216,7 +216,7 @@
       delete input.dataset.citySelected;
       const query = input.value.trim();
       draw(query);
-      if (help) help.textContent = "Search in English or Hindi. Choose a city suggestion to save its state and country.";
+      if (help) help.textContent = "Search in English or Hindi. Choose a city suggestion to save its state and country. Live suggestions by Geoapify; map data attribution: OpenStreetMap.";
       requestNumber++;
       const thisRequest = requestNumber;
       clearTimeout(debounceTimer);
