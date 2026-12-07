@@ -208,7 +208,7 @@
         }
         button.disabled = true;
         button.textContent = "Sending link…";
-        const redirectTo = window.location.origin + window.location.pathname + window.location.search;
+        const redirectTo = window.location.origin + window.location.pathname;
         const { error } = await client.auth.signInWithOtp({
           email,
           options: { shouldCreateUser: true, emailRedirectTo: redirectTo }
