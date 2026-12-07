@@ -226,9 +226,21 @@
         try {
           const { data, error } = await client.functions.invoke("location-suggest", { body: { query } });
           if (thisRequest !== requestNumber || input.value.trim() !== query) return;
-          if (!error && Array.isArray(data?.suggestions)) draw(query, data.suggestions);
+          if (!error && Array.isArray(data?.suggestions)) {
+            draw(query, data.suggestions);
+          } else if (help && localCityMatches(query).length === 0) {
+            let detail = "";
+            try {
+              const payload = await error?.context?.json?.();
+              if (payload?.code === "GEOCODING_NOT_CONFIGURED") detail = " Add GEOAPIFY_API_KEY in Supabase Function Secrets to enable worldwide suggestions.";
+            } catch (_) { /* Keep the generic fallback hint. */ }
+            help.textContent = "No local city match was found." + detail + " You can still enter the full city, state and country.";
+          }
         } catch (error) {
           console.warn("AstroVeda live city suggestions unavailable:", error);
+          if (help && localCityMatches(query).length === 0) {
+            help.textContent = "Live city suggestions are unavailable. Enter the full city, state and country, or try again later.";
+          }
         }
       }, 450);
     });
