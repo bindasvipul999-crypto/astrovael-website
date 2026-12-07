@@ -107,7 +107,7 @@ Deno.serve(async (req: Request) => {
     .select("role, content")
     .eq("conversation_id", conversationId)
     .eq("user_id", userData.user.id)
-    .order("created_at", { ascending: true })
+    .order("created_at", { ascending: false })
     .limit(12);
 
   if (messageError) return json({ error: "Could not load conversation history." }, 500);
@@ -126,7 +126,7 @@ Deno.serve(async (req: Request) => {
     ? "Verified AstroVeda chart data (engine beta; use only these supplied values):\n" + JSON.stringify(chartRow.chart_json)
     : "No verified chart is available for this account yet. Do not infer chart placements from the user's name, birth city, or birth date. Treat the current response as general astrology discussion.";
 
-  const history = (messages ?? []).map((message) => ({
+  const history = (messages ?? []).reverse().map((message) => ({
     role: message.role === "assistant" ? "assistant" : "user",
     content: message.content
   }));
