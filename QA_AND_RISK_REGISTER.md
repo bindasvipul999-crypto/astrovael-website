@@ -30,8 +30,10 @@ This document records the scope reviewed in the current static frontend package.
 - [ ] Empty form shows helpful validation.
 - [ ] Future DOB is rejected.
 - [ ] After mobile OTP sign-in, valid test birth details save to the signed-in account and confirmation says they are saved to the account.
+- [ ] After adding `GEOAPIFY_API_KEY`, the test birth profile generates a chart; verify its results against an independently generated reference chart.
 - [ ] Refresh does not crash if local storage contains malformed JSON (test by setting `astroveda_preview_profile_v1` to `{bad json` in DevTools).
 - [ ] Chat input is visible, accepts text, Enter submits, Send submits, blank message does nothing.
+- [ ] After adding `OPENAI_API_KEY`, chat receives a live generated response, conversation history persists and the AI usage row is recorded.
 - [ ] HTML-like input such as `<img src=x onerror=alert(1)>` appears as text and does not execute.
 - [ ] Voice feature works where supported and shows fallback where not.
 - [ ] Privacy, Terms and Contact open.
@@ -62,10 +64,10 @@ This document records the scope reviewed in the current static frontend package.
 
 1. **Phone OTP provider**: frontend uses Supabase signInWithOtp and verifyOtp; enable Phone Auth, configure an SMS provider, set rate limits/CAPTCHA and verify delivery. India SMS sending may require TRAI DLT compliance.
 2. **Data API exposure**: verify the Data API is enabled and public / required tables are granted for the intended roles.
-3. **Real Kundli**: need validated ephemeris, coordinates, timezone history, calculation conventions and independent test vectors. A city-name string alone is insufficient.
+3. **Kundli validation**: the `kundli-calculate` Edge Function is deployed as beta. Add `GEOAPIFY_API_KEY`, then compare planetary longitudes, ayanamsa, ascendant, houses, nakshatra and dasha dates against trusted reference charts across historical dates and DST zones. Do not claim production accuracy until discrepancies are measured and fixed.
 4. **Global city autocomplete**: use a real geocoding/place provider, country disambiguation, rate limits, attribution/licensing and privacy review. The current datalist is not a verified location database.
 5. **Authentication hardening**: use real OTP provider or secure auth; rate limits, abuse protection, expiry, replay protection and account recovery.
-6. **AI**: call provider only through server-side API; never expose API key in browser; apply prompt controls, safety policy, rate limits, cost limits and AI disclosure.
+6. **AI**: the authenticated `astro-chat` Edge Function is deployed. Add `OPENAI_API_KEY` to Function Secrets, then test valid/invalid JWT, provider failures, rate limits, cost limits and AI disclosure. Never expose provider API keys in browser code.
 7. **Wallet/payments**: server ledger, signed webhooks, idempotency, refunds, reconciliation, tax invoices and transparent cancellation/refund policy.
 8. **Privacy/security**: consent, data minimisation, encryption, retention, deletion/export, RBAC, audit logs, backups, incident response and legal review.
 9. **Reliability**: monitoring, error reporting, uptime checks, load testing, dependency updates and backup restore drills.
