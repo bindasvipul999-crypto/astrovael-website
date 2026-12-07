@@ -8,7 +8,7 @@ This is a consolidated, quality-hardened **frontend preview** for the AstroVeda 
 - Accessible modal behaviour: Escape to close, backdrop close, focus restoration and basic keyboard focus containment.
 - Birth details form with required-field validation, future-date rejection, optional email validation and safe HTML output.
 - Common city suggestions using a browser datalist. This is a curated starter list, not a live geocoding service and not an exhaustive global directory.
-- Preview-only local browser storage with error handling.
+- Supabase JavaScript client with phone OTP sign-in and cloud birth-profile persistence (SMS provider setup required).
 - Chat composer with visible input, Enter-to-send, max-length guard and safe text rendering.
 - Honest demo response labels; no claim that a scripted response is live AI.
 - Browser speech-synthesis feature detection and graceful fallback.
@@ -42,7 +42,7 @@ After deployment:
 - If an older service-worker version remains, close all tabs for the site and reopen after a short wait.
 - Test the public URL in a private/incognito window and on a real phone.
 
-## Architecture recommended for production
+## Supabase connection added on the integration branch\n\nThe browser client uses the Supabase publishable key only. Never add a secret/service-role key to browser code. Phone OTP calls `signInWithOtp` and `verifyOtp`; it will not send real SMS until Phone Auth and an SMS provider are configured in Supabase Auth. The birth profile form requires sign-in and an explicit consent checkbox, then writes to `profiles` and `birth_profiles` under the user’s RLS policies. The AI chat remains labelled as a scripted demo until a server-side AI provider integration is added.\n\nFor this new project, verify that `public` is enabled in the Data API exposed schemas setting. Supabase has changed defaults for automatically exposing tables, so SQL table grants and RLS alone should not be assumed to expose a table through the REST/Data API.\n\n## Architecture recommended for production
 
 - Frontend: Next.js + TypeScript.
 - Authentication/database: Supabase Auth + PostgreSQL with Row Level Security, or equivalent.
