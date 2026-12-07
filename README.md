@@ -1,6 +1,6 @@
 # AstroVeda — Consolidated Launch Candidate (Frontend Preview)
 
-This is a consolidated, quality-hardened **frontend preview** for the AstroVeda brand. It is not a production astrology service and does not contain a live AI, customer account system, verified Kundli calculator, payment system or cloud database.
+This is an **early integration preview** for AstroVeda. The integration branch adds Supabase phone OTP UI/client wiring and authenticated birth-profile writes. It is not production-ready: SMS provider setup, Data API grants/exposure checks, live AI, verified Kundli calculation, payments, and production security/legal work remain.
 
 ## What is included
 
@@ -30,9 +30,11 @@ The following are **not implemented** and must not be advertised as active:
 9. Production legal/privacy review, security testing, backups, monitoring and incident response.
 10. Native Android/iOS app store packages.
 
-Do not collect real customer birth information or accept payments through this preview. The preview stores entered profile data in the current browser's local storage. Anyone with access to that browser profile may be able to view it.
+Do not onboard public customers or accept payments through this preview. The integration branch sends birth details to the signed-in user’s Supabase account only after explicit consent. Keep testing limited to controlled test accounts until SMS delivery, API exposure, RLS behaviour, deletion, privacy and security checks are verified.
 
 ## Deploy to the existing GitHub Pages repository
+
+The Supabase browser config in supabase-config.js contains only the project URL and a publishable key. Publishable keys are designed for browser use with RLS; never place a secret/service-role key in frontend files. The pinned SDK is loaded from jsDelivr.
 
 Upload the contents of this folder to the root of the existing repository, replacing files with the same names. Ensure `index.html`, `styles.css`, `app.js`, `manifest.webmanifest`, `sw.js` and `assets/` are at repository root. Commit to `main`; GitHub Pages should publish from `main` and `/(root)`.
 
