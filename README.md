@@ -1,6 +1,6 @@
-# AstroVeda — Consolidated Launch Candidate (Frontend Preview)
+# AstroVeda — Supabase Integration Preview
 
-This is a consolidated, quality-hardened **frontend preview** for the AstroVeda brand. It is not a production astrology service and does not contain a live AI, customer account system, verified Kundli calculator, payment system or cloud database.
+This is an **early integration preview** for AstroVeda. The integration branch adds Supabase phone OTP UI/client wiring and authenticated birth-profile writes. It is not production-ready: SMS provider setup, Data API grants/exposure checks, live AI, verified Kundli calculation, payments, and production security/legal work remain.
 
 ## What is included
 
@@ -8,9 +8,10 @@ This is a consolidated, quality-hardened **frontend preview** for the AstroVeda 
 - Accessible modal behaviour: Escape to close, backdrop close, focus restoration and basic keyboard focus containment.
 - Birth details form with required-field validation, future-date rejection, optional email validation and safe HTML output.
 - Common city suggestions using a browser datalist. This is a curated starter list, not a live geocoding service and not an exhaustive global directory.
-- Preview-only local browser storage with error handling.
+- Supabase JavaScript client with phone OTP and email magic-link sign-in options, plus cloud birth-profile persistence. SMS and public-customer email delivery require provider configuration.
 - Chat composer with visible input, Enter-to-send, max-length guard and safe text rendering.
-- Honest demo response labels; no claim that a scripted response is live AI.
+- Authenticated OpenAI Responses API Edge Function for AI chat; requires `OPENAI_API_KEY` in Supabase Function Secrets before real responses are available.
+- Authenticated beta Kundli calculation Edge Function; requires `GEOAPIFY_API_KEY` and independent chart validation before production use.
 - Browser speech-synthesis feature detection and graceful fallback.
 - Functional mobile navigation, Privacy, Terms, Contact, and plan preview actions.
 - PWA manifest, icons and a service worker with cache versioning, old-cache cleanup, same-origin handling and network-first navigation fallback.
@@ -18,21 +19,24 @@ This is a consolidated, quality-hardened **frontend preview** for the AstroVeda 
 
 ## Important boundaries before public customer launch
 
-The following are **not implemented** and must not be advertised as active:
-1. Real SMS OTP or secure sign-in.
-2. Server-side user accounts, consent records or customer database.
-3. Live AI responses and real-time AI voice.
-4. Accurate Vedic chart calculations.
-5. City geocoding, latitude/longitude lookup, historical timezone and daylight-saving resolution.
-6. Kundli components such as Lagna, planetary longitudes, houses, Nakshatra, Dasha, divisional charts or compatibility calculations.
-7. Payment gateway, signed payment webhooks, subscriptions, refund/cancellation workflow or server-ledger wallet.
-8. Admin dashboard, customer support ticketing, analytics and audit logs.
-9. Production legal/privacy review, security testing, backups, monitoring and incident response.
-10. Native Android/iOS app store packages.
+The following are **not active yet** and must not be advertised as available:
+1. Actual SMS OTP delivery: the phone sign-in UI and Supabase calls are implemented, but Phone Auth and an SMS provider must be configured and tested.
+2. Public-customer email delivery: the initial no-SMTP test uses the default magic-link template for team-authorized addresses only. Customer-facing delivery needs custom SMTP. Numeric email OTP needs custom SMTP and templates using {{ .Token }}.
+3. Fully reviewed production privacy, consent, deletion/export, retention and support workflows.
+4. Live AI responses are not yet usable until `OPENAI_API_KEY` is added to Supabase Function Secrets; real-time AI voice is not implemented.
+5. Kundli beta code is deployed, but it requires `GEOAPIFY_API_KEY` and must pass independent reference-chart validation before production claims.
+6. City geocoding, latitude/longitude lookup, historical timezone and daylight-saving resolution are not production-certified.
+7. Kundli components such as Lagna, planetary longitudes, houses, Nakshatra, Dasha, divisional charts or compatibility calculations.
+8. Payment gateway, signed payment webhooks, subscriptions, refund/cancellation workflow or server-ledger wallet.
+9. Admin dashboard, customer support ticketing, analytics and audit logs.
+10. Production security testing, backups, monitoring and incident response.
+11. Native Android/iOS app store packages.
 
-Do not collect real customer birth information or accept payments through this preview. The preview stores entered profile data in the current browser's local storage. Anyone with access to that browser profile may be able to view it.
+Do not onboard public customers or accept payments through this preview. The integration branch sends birth details to the signed-in user’s Supabase account only after explicit consent. Keep testing limited to controlled test accounts until SMS delivery, API exposure, RLS behaviour, deletion, privacy and security checks are verified.
 
 ## Deploy to the existing GitHub Pages repository
+
+The Supabase browser config in supabase-config.js contains only the project URL and a publishable key. Publishable keys are designed for browser use with RLS; never place a secret/service-role key in frontend files. The pinned SDK is loaded from jsDelivr.
 
 Upload the contents of this folder to the root of the existing repository, replacing files with the same names. Ensure `index.html`, `styles.css`, `app.js`, `manifest.webmanifest`, `sw.js` and `assets/` are at repository root. Commit to `main`; GitHub Pages should publish from `main` and `/(root)`.
 
@@ -41,6 +45,12 @@ After deployment:
 - Hard refresh desktop with `Ctrl + F5`.
 - If an older service-worker version remains, close all tabs for the site and reopen after a short wait.
 - Test the public URL in a private/incognito window and on a real phone.
+
+## Supabase connection added on the integration branch
+
+The browser client uses the Supabase publishable key only. Never add a secret/service-role key to browser code. Phone OTP calls `signInWithOtp` and `verifyOtp`; it will not send real SMS until Phone Auth and an SMS provider are configured in Supabase Auth. The birth profile form requires sign-in and an explicit consent checkbox, then writes to `profiles` and `birth_profiles` under the user’s RLS policies. The AI chat remains labelled as a scripted demo until a server-side AI provider integration is added.
+
+The `public` schema is the default exposed schema. This database migration explicitly grants only the required table permissions to `authenticated` (and denies direct admin-role access); RLS then restricts rows by `auth.uid()`. Check that the Data API is enabled and the `profiles`, `birth_profiles`, and other required tables are visible in the Data API/Table settings. Supabase changed defaults for automatic table exposure, so explicit grants matter.
 
 ## Architecture recommended for production
 
