@@ -1,4 +1,4 @@
-const CACHE_NAME = "astroveda-supabase-v3-email-fix";
+const CACHE_NAME = "astroveda-supabase-v3-email-fix-city-auth-v1";
 const APP_FILES = [
   "./",
   "./index.html",
