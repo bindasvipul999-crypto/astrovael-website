@@ -111,3 +111,11 @@ body.modal-open{overflow:hidden}
 .recharge-offer strong{font-size:25px;color:#bd6a24;grid-column:2;grid-row:1 / span 2}
 .recharge-offer small{font-size:10px;color:#92785f}
 .guest-paywall .btn{width:100%}
+
+
+/* Wallet / verified checkout UI */
+.wallet-balance-card{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff4e6;border:1px solid #ecd2b2;border-radius:12px;padding:13px 14px;margin:12px 0}
+.wallet-balance-card span{font-size:11px;color:#81654c}
+.wallet-balance-card strong{font-size:20px;color:#a55f2d;font-variant-numeric:tabular-nums}
+.recharge-success-amount{font-size:29px;font-weight:850;color:#a35f2e;background:#fff3e3;border:1px solid #efd4b0;border-radius:12px;padding:14px;margin:12px 0}
+.recharge-success-amount span{display:block;font-size:13px;font-weight:700;color:#7c684f;margin-top:4px}
