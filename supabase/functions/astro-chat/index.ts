@@ -86,14 +86,13 @@ Deno.serve(async (req: Request) => {
   const isGuest = userData.user.is_anonymous === true;
 
   if (action === "trial_status") {
-    if (!isGuest) return json({ is_guest: false, trial_started: false, remaining_seconds: null });
     const { data: statusRows, error: statusError } = await admin.rpc("get_guest_chat_trial_status", {
       p_user_id: userData.user.id
     });
     if (statusError) return json({ error: "Could not load your free-trial status.", code: "TRIAL_STATUS_ERROR" }, 500);
     const status = Array.isArray(statusRows) ? statusRows[0] : statusRows;
     return json({
-      is_guest: true,
+      is_guest: isGuest,
       trial_started: Boolean(status?.trial_started),
       remaining_seconds: Number(status?.remaining_seconds ?? 300),
       expires_at: status?.expires_at ?? null,
@@ -121,18 +120,39 @@ Deno.serve(async (req: Request) => {
 
   if (conversationError || !conversation) return json({ error: "Conversation not found for this account." }, 404);
 
-  if (isGuest) {
+  {
     const { data: trialRows, error: trialError } = await admin.rpc("claim_guest_chat_trial", {
       p_user_id: userData.user.id
     });
     if (trialError) return json({ error: "The free-trial timer could not be checked. Please try again.", code: "TRIAL_CHECK_ERROR" }, 500);
     const trial = Array.isArray(trialRows) ? trialRows[0] : trialRows;
     if (!trial?.allowed) {
+      if (trial?.code === "TRIAL_EXPIRED") {
+        const { data: entries, error: walletError } = await admin
+          .from("wallet_ledger")
+          .select("entry_type, amount_paise")
+          .eq("user_id", userData.user.id);
+        if (walletError) return json({ error: "Your wallet balance could not be checked.", code: "WALLET_CHECK_ERROR" }, 500);
+        const walletBalancePaise = (entries || []).reduce((balance: number, entry: any) => {
+          const amount = Number(entry.amount_paise || 0);
+          return balance + (entry.entry_type === "debit" ? -amount : amount);
+        }, 0);
+        if (walletBalancePaise > 0) {
+          return json({
+            error: "Your ₹" + (walletBalancePaise / 100).toFixed(2) + " AstroVeda credits are safe in your wallet. Paid chat pricing is being finalised; no credits have been spent.",
+            code: "PAID_CHAT_PRICING_PENDING",
+            wallet_balance_paise: walletBalancePaise,
+            guest_trial_remaining_seconds: 0,
+            guest_trial_expires_at: trial.expires_at ?? null
+          }, 402);
+        }
+      }
+
       const reason = trial?.code === "FAIR_USE_LIMIT"
-        ? "This guest session has reached its fair-use request limit. Sign in to continue."
+        ? "This session has reached its fair-use request limit."
         : trial?.code === "RATE_LIMITED"
           ? "Please wait a moment before sending another question."
-          : "Your 5-minute free chat trial has ended. Recharge will be available soon.";
+          : "Your 5-minute free chat trial has ended. Create an account and recharge to continue.";
       return json({
         error: reason,
         code: trial?.code || "TRIAL_EXPIRED",
@@ -292,9 +312,7 @@ Deno.serve(async (req: Request) => {
     model,
     chart_context_used: Boolean(chartRow?.chart_json),
     stored: !saveError,
-    ...(isGuest ? {
-      guest_trial_remaining_seconds: guestTrialRemaining,
-      guest_trial_expires_at: guestTrialExpiresAt
-    } : {})
+    trial_remaining_seconds: guestTrialRemaining,
+    trial_expires_at: guestTrialExpiresAt
   });
 });
