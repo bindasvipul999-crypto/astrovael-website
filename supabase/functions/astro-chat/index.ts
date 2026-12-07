@@ -144,6 +144,30 @@ Deno.serve(async (req: Request) => {
     guestTrialExpiresAt = trial.expires_at;
   }
 
+  const { data: lastMessageRows, error: lastMessageError } = await admin
+    .from("messages")
+    .select("role, content, created_at")
+    .eq("conversation_id", conversationId)
+    .eq("user_id", userData.user.id)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (lastMessageError) return json({ error: "Could not check the conversation history." }, 500);
+
+  const lastMessage = lastMessageRows?.[0];
+  const lastIsSameRecentQuestion = lastMessage?.role === "user" &&
+    lastMessage.content === question &&
+    Date.now() - new Date(lastMessage.created_at).getTime() < 10000;
+
+  if (!lastIsSameRecentQuestion) {
+    const { error: userMessageError } = await admin.from("messages").insert({
+      conversation_id: conversationId,
+      user_id: userData.user.id,
+      role: "user",
+      content: question
+    });
+    if (userMessageError) return json({ error: "Your question could not be saved. Please retry.", code: "MESSAGE_SAVE_ERROR" }, 500);
+  }
+
   const { data: chartRow } = await admin
     .from("kundli_charts")
     .select("chart_json, ayanamsa, calculator_version, created_at")
