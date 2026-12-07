@@ -1,0 +1,73 @@
+# AstroVeda — Consolidated QA & Risk Register
+
+This document records the scope reviewed in the current static frontend package. It is a test plan and risk register, not a claim that every possible browser/device defect has been eliminated.
+
+## A. Fixed in this package
+
+| Area | Prior/likely issue | Current handling |
+|---|---|---|
+| Chat input | Input collapsed beside full-width Send button | Explicit flex sizing; visible input; mobile sizing |
+| Chat submission | Enter key or blank input behaviour unclear | Form submit handler, Enter works, blank ignored |
+| Chat injection | User text inserted as HTML | User message uses `textContent` |
+| Birth form | Missing or invalid fields could be saved | Required validation, future DOB check, optional email validation |
+| City entry | No suggestion or clear expectation | Curated `datalist` suggestions plus free-text full city/country fallback |
+| Birth chart expectation | Form save could be mistaken for a real chart | Clear explanation: no ephemeris/chart engine connected |
+| Storage | Invalid JSON or storage denial could break UI | try/catch, schema shape check, visible error |
+| Modal | Escape/focus behaviour absent | Escape close, focus return, simple tab containment, backdrop close |
+| Mobile nav | Menu button was only a toast | Toggle navigation panel and aria-expanded |
+| Voice | Unsupported browser API could throw | Feature detection, graceful message, cancel prior speech |
+| Service worker | Old cache could persist / stale HTML | Versioned cache, old AstroVeda cache cleanup, network-first navigation |
+| Accessibility | Focus indicator and reduced motion missing | Focus-visible styling, reduced-motion media query, dialog labels |
+| Legal copy | Preview might be mistaken for production | Privacy and terms disclose local-only demo and non-production state |
+
+## B. Manual acceptance tests required before sharing broadly
+
+### Desktop (latest Edge and Chrome)
+- [ ] Homepage loads without horizontal scroll.
+- [ ] Header links scroll to Explore, How it works and Our promise.
+- [ ] Create birth chart opens form.
+- [ ] Empty form shows helpful validation.
+- [ ] Future DOB is rejected.
+- [ ] Valid demo details save and confirmation clearly says "saved on this device".
+- [ ] Refresh does not crash if local storage contains malformed JSON (test by setting `astroveda_preview_profile_v1` to `{bad json` in DevTools).
+- [ ] Chat input is visible, accepts text, Enter submits, Send submits, blank message does nothing.
+- [ ] HTML-like input such as `<img src=x onerror=alert(1)>` appears as text and does not execute.
+- [ ] Voice feature works where supported and shows fallback where not.
+- [ ] Privacy, Terms and Contact open.
+- [ ] Plan buttons do not pretend to take payment.
+- [ ] Browser console has no uncaught errors.
+
+### Mobile (real Android Chrome and iPhone Safari)
+- [ ] Header menu opens, links work and menu closes after selection.
+- [ ] Modals fit viewport and can scroll.
+- [ ] Chat input and Send button are both visible without clipping.
+- [ ] Keyboard does not cover the input or prevent scrolling.
+- [ ] Form fields are usable with native date/time pickers.
+- [ ] No horizontal overflow at 320, 360, 390 and 430 CSS-pixel widths.
+- [ ] PWA install prompt / Add to Home Screen works on supported browser.
+- [ ] Installed PWA launches with correct scope and icon.
+
+### PWA / deployment
+- [ ] GitHub Pages build succeeds from `main` / root.
+- [ ] Hard refresh serves latest JS and CSS.
+- [ ] Service worker activates and old `astroveda-*` cache is removed.
+- [ ] Offline fallback loads the cached homepage after the first successful visit.
+- [ ] Asset URLs work under the project subpath `/astrovael-website/`.
+- [ ] No secrets, API keys, customer data or private files are committed.
+
+## C. Production blockers — not solvable by static HTML/CSS/JS alone
+
+1. **Real Kundli**: need validated ephemeris, coordinates, timezone history, calculation conventions and independent test vectors. A city-name string alone is insufficient.
+2. **Global city autocomplete**: use a real geocoding/place provider, country disambiguation, rate limits, attribution/licensing and privacy review. The current datalist is not a verified location database.
+3. **Authentication**: use real OTP provider or secure auth; rate limits, abuse protection, expiry, replay protection and account recovery.
+4. **AI**: call provider only through server-side API; never expose API key in browser; apply prompt controls, safety policy, rate limits, cost limits and AI disclosure.
+5. **Wallet/payments**: server ledger, signed webhooks, idempotency, refunds, reconciliation, tax invoices and transparent cancellation/refund policy.
+6. **Privacy/security**: consent, data minimisation, encryption, retention, deletion/export, RBAC, audit logs, backups, incident response and legal review.
+7. **Reliability**: monitoring, error reporting, uptime checks, load testing, dependency updates and backup restore drills.
+8. **Native apps**: separate Android/iOS build, permission disclosures, store policy review and device testing.
+
+## D. Suggested release decision
+
+- **Current status:** Frontend preview / internal testing only.
+- **Do not:** accept money, promise predictions, present demo output as personal chart analysis, or collect real customer birth data at scale.
+- **Next milestone:** build backend and calculation service, then run a structured test suite with known chart reference cases before beta.

@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "AstroVeda \u2014 AI Astrology",
+  "name": "AstroVeda — AI Astrology",
   "short_name": "AstroVeda",
-  "description": "Your birth chart, explained with intelligence.",
+  "description": "Explore Vedic astrology with clear, AI-disclosed explanations. Preview experience only.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
