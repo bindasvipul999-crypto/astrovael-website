@@ -152,7 +152,7 @@
         <p>Choose how you want to receive your one-time password.</p>
         <div class="login-method-switch" role="group" aria-label="Choose login method">
           <button type="button" class="btn ${isPhone ? "btn-primary" : "btn-outline"}" id="choosePhone">Mobile OTP</button>
-          <button type="button" class="btn ${!isPhone ? "btn-primary" : "btn-outline"}" id="chooseEmail">Email OTP</button>
+          <button type="button" class="btn ${!isPhone ? "btn-primary" : "btn-outline"}" id="chooseEmail">Email Link</button>
         </div>
         ${isPhone ? `
           <form id="phoneLoginForm">
@@ -165,9 +165,9 @@
           <form id="emailLoginForm">
             <div class="field"><label for="loginEmail">Email address</label><input id="loginEmail" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required></div>
             <p class="form-error" id="loginError" role="alert" aria-live="polite">${escapeHTML(message)}</p>
-            <button class="btn btn-primary" type="submit">Send Email OTP</button>
+            <button class="btn btn-primary" type="submit">Send Sign-in Link</button>
           </form>
-          <p class="note">Email OTP to public customer addresses needs custom SMTP. Supabase's built-in sender is limited to team-authorized addresses and 2 emails/hour.</p>
+          <p class="note">For initial testing, the default Supabase email sends a secure sign-in link to authorized team email addresses. Public customer delivery needs custom SMTP.</p>
         `}
         <p class="note">You can switch to the other method if one delivery channel is unavailable. Using email and phone separately may create separate accounts unless the two identities are linked later.</p>
       `);
@@ -207,16 +207,25 @@
           return;
         }
         button.disabled = true;
-        button.textContent = "Sending email…";
+        button.textContent = "Sending link…";
+        const redirectTo = window.location.origin + window.location.pathname + window.location.search;
         const { error } = await client.auth.signInWithOtp({
           email,
-          options: { shouldCreateUser: true }
+          options: { shouldCreateUser: true, emailRedirectTo: redirectTo }
         });
         if (error) {
-          renderLogin("email", error.message + " Check Email Auth, the OTP template and SMTP settings.");
+          renderLogin("email", error.message + " Check Email Auth, the project Site URL and Redirect URLs.");
           return;
         }
-        await showOtpVerification(client, email, "email");
+        openModal(`
+          <div class="eyebrow">CHECK YOUR EMAIL</div>
+          <h2>Your sign-in link is on its way.</h2>
+          <p>We sent a secure sign-in link to <b>${escapeHTML(email)}</b>.</p>
+          <p>Open that inbox in this browser and click <b>Sign in</b>. AstroVeda will reopen with your account signed in automatically. No numeric code is needed for this temporary email-link flow.</p>
+          <p class="note">If the link opens another tab, use the same browser where you started login. The destination must be allowed in Supabase Authentication → URL Configuration.</p>
+          <button class="btn btn-primary" id="emailLinkDone">Done</button>
+        `);
+        $("#emailLinkDone")?.addEventListener("click", closeModal);
       });
     };
 
@@ -231,7 +240,7 @@
     }
     const { data, error } = await client.auth.getSession();
     if (!error) setAccountButton(data.session);
-    client.auth.onAuthStateChange((_event, session) => setAccountButton(session));
+    client.auth.onAuthStateChange((event, session) => { setAccountButton(session); if (event === "SIGNED_IN" && session?.user?.email) showToast("Email sign-in successful. Welcome to AstroVeda."); });
   }
 
   function readProfile() {
