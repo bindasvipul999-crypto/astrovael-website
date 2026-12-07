@@ -91,3 +91,64 @@ For a safe, no-SMS test after the provider is configured:
 - Use only a phone number you control, with a fixed test OTP that is not used elsewhere. This skips actual SMS delivery for that configured test number.
 
 The site’s code still needs an end-to-end browser test with a test number after these settings are saved. For Twilio, choose either Twilio Verify (create a Verify Service in Twilio and select Twilio Verify in Supabase) or Programmable Messaging (use the Account SID, Auth Token, and a sender number / Messaging Service shown in the Supabase Phone provider form). Supabase currently recommends Twilio Verify for dedicated OTP workflows. Confirm India delivery and DLT requirements before real sends.
+
+## 8. Dual-channel customer login: Mobile OTP + Email OTP
+
+The website login modal now offers Mobile OTP and Email OTP choices. A customer can switch to the other delivery method if one channel is unavailable.
+
+### Email OTP test (no custom SMTP yet)
+
+Supabase Email Auth / Email OTP is enabled by default. However, the built-in Supabase email sender:
+- Sends only to email addresses in the Supabase organization/project team.
+- Is currently limited to 2 emails per hour.
+- Is best-effort and not meant for public customers.
+
+For a first test, use the email address already on the Supabase project team. If you need public Gmail/customer addresses, configure custom SMTP first.
+
+### Make Supabase send a numeric email OTP
+
+Open Authentication → Email Templates and edit both Magic Link (or Magic Link / OTP) and Confirm signup templates. Use the `{{ .Token }}` variable rather than only `{{ .ConfirmationURL }}`. Example:
+
+```html
+<h2>AstroVeda sign-in code</h2>
+<p>Your AstroVeda verification code is <strong>{{ .Token }}</strong>.</p>
+<p>This code expires according to the Email OTP expiry setting. Do not share it with anyone.</p>
+```
+
+Keep email confirmations enabled for customer sign-up. The client calls `signInWithOtp({ email })` and verifies with `verifyOtp({ email, token, type: "email" })`.
+
+### Public-customer email SMTP using Resend
+
+Resend currently lists a free transactional-email tier with up to 3,000 emails/month and 100/day. The free plan also supports three verified domains. A sending domain that you own/control is still required; if you do not already own an AstroVeda domain, buying one is a separate cost.
+
+1. Create a Resend account: https://resend.com/signup
+2. Add a sending domain you own, then publish the DNS records Resend provides for SPF/DKIM and verify the domain.
+3. Create a Resend API key for SMTP use.
+4. In Supabase Project Settings → Auth → SMTP Settings (or the Authentication SMTP settings page), enable Custom SMTP and enter:
+   - Host: `smtp.resend.com`
+   - Port: `465` (SSL) or `587` (STARTTLS)
+   - Username: `resend`
+   - Password: your Resend API key
+   - Sender email: a verified address on your domain, such as `no-reply@auth.your-domain`
+   - Sender name: `AstroVeda`
+5. Save and test an OTP to an email address you control.
+
+Do not paste the Resend API key into GitHub or the browser. Put it only in the protected SMTP password setting.
+
+### Important account-linking note
+
+The current login choices create or access accounts by their chosen identifier. If the same person first registers with a phone number and later signs in with a different email address, Supabase may treat those as separate user accounts unless those identities are explicitly linked. For this first test, use one chosen identifier consistently per test account. Account linking can be added as a separate verified flow before public launch.
+
+## 9. Twilio's free trial and the preferred OTP setup
+
+Twilio currently offers a 30-day trial without a credit card, with 100 SMS units and 40 Verify verifications. India appears in Twilio's trial-supported country list, but trial SMS/voice is limited to the sign-up country; recipients must be verified, with a maximum of five verified recipients. Trial messaging templates are restricted.
+
+For OTP testing, prefer Twilio Verify rather than generic Programmable Messaging:
+1. In Twilio Console, open Verify → Services and create a Verification Service.
+2. Copy the Verify Service SID (starts with `VA`).
+3. In Supabase Authentication → Sign In / Providers → Phone, choose Twilio Verify in the SMS provider dropdown if available.
+4. Paste the Verify Service SID in its dedicated field and Save.
+
+Do not enter a `VA...` Verify Service SID into the generic Twilio fields expecting an Account SID, Auth Token and Messaging Service SID. If using generic Twilio Programmable Messaging instead, those generic fields need the corresponding Twilio credentials and sender/Messaging Service configuration.
+
+Trial-only recipients and templates mean this is for controlled testing, not public customer traffic. After the trial or when its free units are exhausted, paid SMS usage applies. India carrier/DLT requirements still need review.
