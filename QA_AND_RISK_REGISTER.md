@@ -103,3 +103,13 @@ This document records the scope reviewed in the current static frontend package.
 - [ ] Replies use a short heading, 2–3 brief bullets and one practical takeaway where appropriate.
 - [ ] No raw Markdown asterisks or essay-length paragraphs appear in chat bubbles.
 - [ ] Beta chart placements are not presented as independently verified facts.
+
+
+### Five-minute trial acceptance tests
+- [ ] Fresh guest chat displays that five minutes start with the first question.
+- [ ] First guest AI request creates one server-side trial expiry exactly five minutes after initial claim.
+- [ ] Every guest AI request is rejected after server expiry, regardless of browser timer manipulation.
+- [ ] Reopening chat returns the same remaining time; it never resets the trial.
+- [ ] Guest requests are rate-limited to two-second spacing and a 20-request fair-use ceiling.
+- [ ] On expiry, chat composer locks and ₹99 recharge / planned ₹20 bonus are shown as coming soon.
+- [ ] No payment is collected until Razorpay orders, signature-verified webhooks, idempotency, ledger and refunds are implemented.
