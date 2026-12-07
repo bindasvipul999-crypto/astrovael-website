@@ -893,7 +893,7 @@
       guestSession = await ensureGuestSession(client);
     } catch (error) {
       openModal(`
-        <div class="eyebrow">GUEST AI CHAT</div>
+        <div class="eyebrow">GUEST CHAT</div>
         <h2>One small setup step is needed.</h2>
         <p>${escapeHTML(error.message)}</p>
         <button class="btn btn-primary" id="guestChatSetupClose">Got it</button>
@@ -913,19 +913,19 @@
     if (profileRow?.preferred_language) language = profileRow.preferred_language;
 
     openModal(`
-      <div class="eyebrow">ASTROVEDA · AI ASTROLOGY COMPANION</div>
+      <div class="eyebrow">ASTROVEDA · ASTROLOGY COMPANION</div>
       <h2>What would you like clarity on?</h2>
-      <p>Ask in Hindi, Hinglish or English. AI answers are interpretive, not guaranteed predictions.</p>
-      ${isGuest ? '<div class="guest-quota" id="guestQuota">Up to 3 free AI questions in this guest session.</div><p class="guest-session-note">No login required. This chat is temporary and is tied to this browser session.</p>' : ""}
+      <p>Ask in Hindi, Hinglish or English. Astrology insights are reflective, not guaranteed predictions.</p>
+      ${isGuest ? '<div class="guest-quota" id="guestQuota">Up to 3 free questions in this guest session.</div><p class="guest-session-note">No login required. This chat is temporary and is tied to this browser session.</p>' : ""}
       <div class="chatbox" id="chatbox" role="log" aria-live="polite" aria-relevant="additions">
-        <div class="bubble">Namaste! I’m AstroVeda’s AI companion. Ask about career, relationships or personal growth. For chart-specific interpretation, generate your Kundli first.</div>
+        <div class="bubble">Namaste! Welcome to AstroVeda. Ask about relationships, career, family or personal growth. For a personalised reading, generate your Kundli first.</div>
       </div>
       <form class="chat-row" id="chatForm">
         <label class="visually-hidden" for="chatQuestion">Your question</label>
         <input id="chatQuestion" name="question" type="text" placeholder="Write your question here..." autocomplete="off" maxlength="1200" required>
         <button class="btn btn-primary" type="submit">Send</button>
       </form>
-      <p class="note">AI-generated information, not a human astrologer. No chart-specific details are used unless a verified chart exists in your account.</p>
+      <p class="note">Astrology offers traditional perspectives, not guaranteed outcomes. Generate your Kundli for chart-based insights.</p>
     `);
 
     const box = $("#chatbox");
@@ -1024,7 +1024,7 @@
         pending.textContent = data?.reply || "The AI service returned an empty response.";
         if (isGuest && Number.isInteger(data?.guest_remaining)) {
           const quota = $("#guestQuota");
-          if (quota) quota.textContent = data.guest_remaining + " free AI question" + (data.guest_remaining === 1 ? "" : "s") + " remaining in this guest session.";
+          if (quota) quota.textContent = data.guest_remaining + " free question" + (data.guest_remaining === 1 ? "" : "s") + " remaining in this guest session.";
           if (data.guest_remaining <= 0) {
             input.disabled = true;
             sendButton.disabled = true;
@@ -1036,7 +1036,7 @@
       } catch (error) {
         pending.textContent = error.message || "AI is temporarily unavailable. Please try again.";
         if (error.code === "GUEST_LIMIT_REACHED") {
-          if ($("#guestQuota")) $("#guestQuota").textContent = "0 free AI questions remaining.";
+          if ($("#guestQuota")) $("#guestQuota").textContent = "0 free questions remaining.";
           guestLimitReached = true;
           input.disabled = true;
           sendButton.disabled = true;
