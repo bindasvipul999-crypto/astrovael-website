@@ -8,7 +8,7 @@ This is an **early integration preview** for AstroVeda. The integration branch a
 - Accessible modal behaviour: Escape to close, backdrop close, focus restoration and basic keyboard focus containment.
 - Birth details form with required-field validation, future-date rejection, optional email validation and safe HTML output.
 - Common city suggestions using a browser datalist. This is a curated starter list, not a live geocoding service and not an exhaustive global directory.
-- Supabase JavaScript client with optional login, anonymous guest sessions, bilingual city suggestions, cloud birth-profile persistence and cross-tab session refresh. Guest mode uses a temporary anonymous Auth identity without asking for email or phone. Guest AI chat is limited to three questions per guest session.
+- Supabase JavaScript client with optional login, anonymous guest sessions, bilingual city suggestions, cloud birth-profile persistence and cross-tab session refresh. Guest mode uses a temporary anonymous Auth identity without asking for email or phone. Guest AI chat includes a server-enforced five-minute trial beginning with the first question, with a 20-request fair-use ceiling and two-second request spacing.
 - Chat composer with visible input, Enter-to-send, max-length guard and safe text rendering.
 - Authenticated OpenAI Responses API Edge Function for AI chat; requires `OPENAI_API_KEY` in Supabase Function Secrets before real responses are available.
 - Authenticated beta Kundli calculation Edge Function; requires `GEOAPIFY_API_KEY` and independent chart validation before production use.
