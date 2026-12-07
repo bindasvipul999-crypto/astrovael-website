@@ -2,7 +2,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://bindasvipul999-crypto.github.io",
+  "Vary": "Origin",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json"
@@ -59,6 +60,19 @@ Deno.serve(async (req: Request) => {
   });
   const { data: userData, error: authError } = await userClient.auth.getUser();
   if (authError || !userData.user) return json({ error: "Your session is invalid. Please sign in again." }, 401);
+
+  const secretKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ||
+    pickKey(Deno.env.get("SUPABASE_SECRET_KEYS"));
+  if (!secretKey) return json({ error: "Supabase server environment is incomplete." }, 500);
+
+  const admin = createClient(url, secretKey, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+  const { data: allowed, error: rateLimitError } = await admin.rpc("claim_location_suggest_slot", {
+    p_user_id: userData.user.id
+  });
+  if (rateLimitError) return json({ error: "City search rate limit could not be checked." }, 500);
+  if (!allowed) return json({ error: "Please wait a moment before searching for another city.", code: "RATE_LIMITED" }, 429);
 
   const geoapifyKey = Deno.env.get("GEOAPIFY_API_KEY");
   if (!geoapifyKey) {
