@@ -414,6 +414,23 @@
       beginGuestAccountLink(client);
       return;
     }
+    try {
+      const existingBalance = await getWalletBalancePaise(client, user.id);
+      if (existingBalance > 0) {
+        openModal(
+          '<div class="eyebrow">ASTROVEDA WALLET</div>' +
+          '<h2>Your credits are safe.</h2>' +
+          '<div class="wallet-balance-card"><span>Available credits</span><strong>₹' + (existingBalance / 100).toFixed(2) + '</strong></div>' +
+          '<p>We are finalising paid chat pricing and wallet usage rules. No further recharge is needed right now.</p>' +
+          '<button class="btn btn-primary" id="walletCreditsDone">Done</button>'
+        );
+        $("#walletCreditsDone")?.addEventListener("click", closeModal);
+        return;
+      }
+    } catch (error) {
+      openModal('<div class="eyebrow">WALLET CHECK</div><h2>Recharge is temporarily unavailable.</h2><p>' + escapeHTML(error.message || "Wallet balance could not be checked.") + '</p>');
+      return;
+    }
     if (typeof window.Razorpay !== "function") {
       openModal('<div class="eyebrow">PAYMENT CONNECTION</div><h2>Checkout is unavailable.</h2><p>Please refresh AstroVeda and try again.</p>');
       return;
@@ -508,10 +525,11 @@
   async function showAccount(client, user) {
     const identifier = user.phone || user.email || "verified account";
     const identifierType = user.phone ? "mobile number" : user.email ? "email address" : "account";
+    let balancePaise = 0;
     let balanceText = "₹0.00";
     try {
-      const balance = await getWalletBalancePaise(client, user.id);
-      balanceText = "₹" + (balance / 100).toFixed(2);
+      balancePaise = await getWalletBalancePaise(client, user.id);
+      balanceText = "₹" + (balancePaise / 100).toFixed(2);
     } catch (_) { /* The account remains accessible if wallet lookup is unavailable. */ }
 
     openModal(`
@@ -519,7 +537,9 @@
       <h2>You're signed in.</h2>
       <p>Your account is connected to the ${identifierType} <b>${escapeHTML(identifier)}</b>.</p>
       <div class="wallet-balance-card"><span>AstroVeda wallet balance</span><strong>${escapeHTML(balanceText)}</strong></div>
-      <button class="btn btn-primary" id="accountRecharge">Recharge ₹99 · Get ₹20 bonus</button>
+      ${balancePaise > 0
+        ? '<button class="btn btn-outline" id="accountRecharge" disabled>Credits available · Recharge paused</button>'
+        : '<button class="btn btn-primary" id="accountRecharge">Recharge ₹99 · Get ₹20 bonus</button>'}
       <p class="note">Wallet credits are for AstroVeda services only. Paid chat usage pricing is being finalised.</p>
       <button class="btn btn-outline" id="accountSignOut">Log out</button>
     `);
@@ -1219,18 +1239,20 @@
       }
     };
 
-    const showRechargeComingSoon = () => {
-      openModal(
-        '<div class="eyebrow">ASTROVEDA · STARTER RECHARGE</div>' +
-        '<h2>Continue your conversation.</h2>' +
-        '<div class="recharge-offer"><span>Starter Recharge</span><strong>₹99</strong><small>Planned bonus: ₹20 extra AstroVeda credits</small></div>' +
-        '<p>Secure payments are being connected. Recharge is not live yet, and no payment will be taken on this screen.</p>' +
-        '<button class="btn btn-primary" id="rechargeComingSoonClose">Got it</button>'
-      );
-      $("#rechargeComingSoonClose")?.addEventListener("click", closeModal);
+    const startRecharge = async () => {
+      const { data: authData, error } = await client.auth.getUser();
+      if (error || !authData.user) {
+        await login();
+        return;
+      }
+      if (authData.user.is_anonymous === true) {
+        beginGuestAccountLink(client);
+        return;
+      }
+      await openRazorpayCheckout(client, authData.user);
     };
 
-    $("#guestRecharge")?.addEventListener("click", showRechargeComingSoon);
+    $("#guestRecharge")?.addEventListener("click", startRecharge);
 
     const { data: recentConversation, error: recentError } = await client
       .from("conversations")
@@ -1313,14 +1335,30 @@
         box.scrollTop = box.scrollHeight;
       } catch (error) {
         pending.textContent = error.message || "AI is temporarily unavailable. Please try again.";
-        if (isGuest && ["TRIAL_EXPIRED", "FAIR_USE_LIMIT"].includes(error.code)) {
-          if (error.code === "TRIAL_EXPIRED") showRechargeNotice();
-          else {
-            showRechargeNotice("fair_use");
+        if (error.code === "TRIAL_EXPIRED") {
+          showRechargeNotice();
+        } else if (error.code === "FAIR_USE_LIMIT") {
+          showRechargeNotice("fair_use");
+        } else if (error.code === "PAID_CHAT_PRICING_PENDING") {
+          guestTrialLocked = true;
+          input.disabled = true;
+          sendButton.disabled = true;
+          const quota = $("#guestQuota");
+          if (quota) quota.textContent = "Your wallet credits are safe. Paid chat pricing is being finalised.";
+          const paywall = $("#guestPaywall");
+          if (paywall) paywall.hidden = false;
+          const title = $("#guestPaywall h3");
+          const description = $("#guestPaywall p");
+          const button = $("#guestRecharge");
+          if (title) title.textContent = "Your wallet is ready.";
+          if (description) description.textContent = "Your credits are safe. Paid chat pricing is being finalised. No further recharge is needed.";
+          if (button) {
+            button.disabled = true;
+            button.textContent = "Credits available · Coming soon";
           }
-        } else if (isGuest && error.code === "RATE_LIMITED") {
+        } else if (error.code === "RATE_LIMITED") {
           showToast("Please wait a moment before sending another question.");
-        } else if (isGuest) {
+        } else {
           await refreshGuestTrialStatus();
         }
       } finally {
