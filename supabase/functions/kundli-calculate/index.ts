@@ -206,25 +206,21 @@ function calculateChart(date: Date, latitude: number, longitude: number, timezon
   const ascendantSign = Math.floor(ascendantLongitude / 30);
   const planets = Object.entries(sidereal).map(([name, lon]) => {
     const position = zodiac(lon);
-    const previous = eclipticLongitude(
-      ({
+    let movement: number;
+    if (name === "Rahu" || name === "Ketu") {
+      movement = -0.1058; // mean lunar nodes move retrograde, approximately 0.053 degrees/day
+    } else {
+      const bodyByName: Record<string, Astronomy.Body> = {
         Sun:Astronomy.Body.Sun, Moon:Astronomy.Body.Moon, Mercury:Astronomy.Body.Mercury,
         Venus:Astronomy.Body.Venus, Mars:Astronomy.Body.Mars, Jupiter:Astronomy.Body.Jupiter,
         Saturn:Astronomy.Body.Saturn, Uranus:Astronomy.Body.Uranus, Neptune:Astronomy.Body.Neptune,
         Pluto:Astronomy.Body.Pluto
-      } as Record<string, Astronomy.Body>)[name] ?? Astronomy.Body.Sun,
-      new Date(date.getTime() - DAY_MS)
-    );
-    const next = eclipticLongitude(
-      ({
-        Sun:Astronomy.Body.Sun, Moon:Astronomy.Body.Moon, Mercury:Astronomy.Body.Mercury,
-        Venus:Astronomy.Body.Venus, Mars:Astronomy.Body.Mars, Jupiter:Astronomy.Body.Jupiter,
-        Saturn:Astronomy.Body.Saturn, Uranus:Astronomy.Body.Uranus, Neptune:Astronomy.Body.Neptune,
-        Pluto:Astronomy.Body.Pluto
-      } as Record<string, Astronomy.Body>)[name] ?? Astronomy.Body.Sun,
-      new Date(date.getTime() + DAY_MS)
-    );
-    const movement = ((next - previous + 540) % 360) - 180;
+      };
+      const body = bodyByName[name];
+      const previous = eclipticLongitude(body, new Date(date.getTime() - DAY_MS));
+      const next = eclipticLongitude(body, new Date(date.getTime() + DAY_MS));
+      movement = ((next - previous + 540) % 360) - 180;
+    }
     return {
       name,
       ...position,
