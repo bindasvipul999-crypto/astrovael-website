@@ -966,7 +966,7 @@
       return String(minutes).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
     };
 
-    const showRechargeNotice = () => {
+    const showRechargeNotice = (reason = "expired") => {
       if (!isGuest) return;
       guestTrialLocked = true;
       input.disabled = true;
@@ -974,8 +974,16 @@
       sendButton.textContent = "Trial ended";
       input.placeholder = "Your free trial has ended.";
       const quota = $("#guestQuota");
-      if (quota) quota.textContent = "Your 5-minute free chat trial has ended.";
       const paywall = $("#guestPaywall");
+      if (reason === "fair_use") {
+        if (quota) quota.textContent = "This guest session reached its fair-use limit.";
+        const title = $("#guestPaywall h3");
+        const description = $("#guestPaywall p");
+        if (title) title.textContent = "Guest fair-use limit reached.";
+        if (description) description.textContent = "To protect the service from automated abuse, this temporary session cannot send more questions. Paid access will be available soon.";
+      } else {
+        if (quota) quota.textContent = "Your 5-minute free chat trial has ended.";
+      }
       if (paywall) paywall.hidden = false;
       if (guestTrialInterval) {
         clearInterval(guestTrialInterval);
@@ -1119,12 +1127,7 @@
         if (isGuest && ["TRIAL_EXPIRED", "FAIR_USE_LIMIT"].includes(error.code)) {
           if (error.code === "TRIAL_EXPIRED") showRechargeNotice();
           else {
-            const quota = $("#guestQuota");
-            if (quota) quota.textContent = "This guest session reached its fair-use limit.";
-            guestTrialLocked = true;
-            input.disabled = true;
-            sendButton.disabled = true;
-            if ($("#guestPaywall")) $("#guestPaywall").hidden = false;
+            showRechargeNotice("fair_use");
           }
         } else if (isGuest && error.code === "RATE_LIMITED") {
           showToast("Please wait a moment before sending another question.");
