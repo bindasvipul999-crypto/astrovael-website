@@ -1,4 +1,4 @@
-const CACHE_NAME = "astroveda-razorpay-checkout-v1";
+const CACHE_NAME = "astroveda-razorpay-starter-v1";
 const APP_FILES = [
   "./",
   "./index.html",
