@@ -888,19 +888,21 @@
       showToast("AstroVeda account connection is unavailable. Please refresh the page.");
       return;
     }
+
     let guestSession;
     try {
       guestSession = await ensureGuestSession(client);
     } catch (error) {
-      openModal(`
-        <div class="eyebrow">GUEST CHAT</div>
-        <h2>One small setup step is needed.</h2>
-        <p>${escapeHTML(error.message)}</p>
-        <button class="btn btn-primary" id="guestChatSetupClose">Got it</button>
-      `);
+      openModal(
+        '<div class="eyebrow">GUEST CHAT</div>' +
+        '<h2>One small setup step is needed.</h2>' +
+        '<p>' + escapeHTML(error.message) + '</p>' +
+        '<button class="btn btn-primary" id="guestChatSetupClose">Got it</button>'
+      );
       $("#guestChatSetupClose")?.addEventListener("click", closeModal);
       return;
     }
+
     const userId = guestSession.user.id;
     const isGuest = guestSession.user.is_anonymous === true;
 
@@ -912,26 +914,38 @@
       .maybeSingle();
     if (profileRow?.preferred_language) language = profileRow.preferred_language;
 
-    openModal(`
-      <div class="eyebrow">ASTROVEDA · ASTROLOGY COMPANION</div>
-      <h2>What would you like clarity on?</h2>
-      <p>Ask in Hindi, Hinglish or English. Astrology insights are reflective, not guaranteed predictions.</p>
-      ${isGuest ? '<div class="guest-quota" id="guestQuota">Up to 3 free questions in this guest session.</div><p class="guest-session-note">No login required. This chat is temporary and is tied to this browser session.</p>' : ""}
-      <div class="chatbox" id="chatbox" role="log" aria-live="polite" aria-relevant="additions">
-        <div class="bubble">Namaste! Welcome to AstroVeda. Ask about relationships, career, family or personal growth. For a personalised reading, generate your Kundli first.</div>
-      </div>
-      <form class="chat-row" id="chatForm">
-        <label class="visually-hidden" for="chatQuestion">Your question</label>
-        <input id="chatQuestion" name="question" type="text" placeholder="Write your question here..." autocomplete="off" maxlength="1200" required>
-        <button class="btn btn-primary" type="submit">Send</button>
-      </form>
-      <p class="note">Astrology offers traditional perspectives, not guaranteed outcomes. Generate your Kundli for chart-based insights.</p>
-    `);
+    const guestMarkup = isGuest
+      ? '<div class="guest-quota" id="guestQuota">5 free minutes. Your timer starts with your first question.</div>' +
+        '<div class="guest-paywall" id="guestPaywall" hidden>' +
+          '<h3>Your free chat time has ended.</h3>' +
+          '<p>Continue your conversation with AstroVeda using a recharge.</p>' +
+          '<div class="recharge-offer"><span>Starter Recharge</span><strong>₹99</strong><small>Planned bonus: ₹20 extra AstroVeda credits</small></div>' +
+          '<button class="btn btn-primary" type="button" id="guestRecharge">Recharge ₹99 · Coming soon</button>' +
+        '</div>' +
+        '<p class="guest-session-note">No login required. Your guest chat is temporary and tied to this browser.</p>'
+      : "";
+
+    openModal(
+      '<div class="eyebrow">ASTROVEDA · ASTROLOGY COMPANION</div>' +
+      '<h2>What would you like clarity on?</h2>' +
+      '<p>Ask in Hindi, Hinglish or English. Astrology insights are reflective, not guaranteed predictions.</p>' +
+      guestMarkup +
+      '<div class="chatbox" id="chatbox" role="log" aria-live="polite" aria-relevant="additions">' +
+        '<div class="bubble">Namaste! Welcome to AstroVeda. Ask about relationships, career, family or personal growth. For a personalised reading, generate your Kundli first.</div>' +
+      '</div>' +
+      '<form class="chat-row" id="chatForm">' +
+        '<label class="visually-hidden" for="chatQuestion">Your question</label>' +
+        '<input id="chatQuestion" name="question" type="text" placeholder="Write your question here..." autocomplete="off" maxlength="1200" required>' +
+        '<button class="btn btn-primary" type="submit">Send</button>' +
+      '</form>' +
+      '<p class="note">Astrology offers traditional perspectives, not guaranteed outcomes. Generate your Kundli for chart-based insights.</p>'
+    );
 
     const box = $("#chatbox");
     const form = $("#chatForm");
     const input = $("#chatQuestion");
     const sendButton = $('button[type="submit"]', form);
+
     const addBubble = (text, kind = "") => {
       const bubble = document.createElement("div");
       bubble.className = kind === "user" ? "bubble user" : "bubble";
@@ -942,7 +956,85 @@
     };
 
     let conversationId = null;
-    let guestLimitReached = false;
+    let guestTrialExpiresAt = null;
+    let guestTrialInterval = null;
+    let guestTrialLocked = false;
+
+    const formatClock = seconds => {
+      const minutes = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return String(minutes).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
+    };
+
+    const showRechargeNotice = () => {
+      if (!isGuest) return;
+      guestTrialLocked = true;
+      input.disabled = true;
+      sendButton.disabled = true;
+      sendButton.textContent = "Trial ended";
+      input.placeholder = "Your free trial has ended.";
+      const quota = $("#guestQuota");
+      if (quota) quota.textContent = "Your 5-minute free chat trial has ended.";
+      const paywall = $("#guestPaywall");
+      if (paywall) paywall.hidden = false;
+      if (guestTrialInterval) {
+        clearInterval(guestTrialInterval);
+        guestTrialInterval = null;
+      }
+    };
+
+    const startGuestCountdown = expiresAt => {
+      if (!isGuest || !expiresAt) return;
+      guestTrialExpiresAt = expiresAt;
+      if (guestTrialInterval) clearInterval(guestTrialInterval);
+      const tick = () => {
+        const secondsLeft = Math.max(0, Math.ceil((Date.parse(guestTrialExpiresAt) - Date.now()) / 1000));
+        const quota = $("#guestQuota");
+        if (quota) quota.textContent = secondsLeft > 0
+          ? "Free chat time remaining: " + formatClock(secondsLeft)
+          : "Your 5-minute free chat trial has ended.";
+        if (secondsLeft <= 0) showRechargeNotice();
+      };
+      tick();
+      guestTrialInterval = setInterval(tick, 1000);
+    };
+
+    const refreshGuestTrialStatus = async () => {
+      if (!isGuest) return;
+      try {
+        const { data, error } = await client.functions.invoke("astro-chat", {
+          body: { action: "trial_status" }
+        });
+        if (error) {
+          console.warn("Guest trial status could not be loaded:", error.message);
+          return;
+        }
+        if (data?.trial_started && data?.expires_at) {
+          startGuestCountdown(data.expires_at);
+        } else if (data?.expired) {
+          showRechargeNotice();
+        } else {
+          const quota = $("#guestQuota");
+          if (quota) quota.textContent = "5 free minutes. Your timer starts with your first question.";
+        }
+      } catch (error) {
+        console.warn("Guest trial status request failed:", error);
+      }
+    };
+
+    const showRechargeComingSoon = () => {
+      openModal(
+        '<div class="eyebrow">ASTROVEDA · STARTER RECHARGE</div>' +
+        '<h2>Continue your conversation.</h2>' +
+        '<div class="recharge-offer"><span>Starter Recharge</span><strong>₹99</strong><small>Planned bonus: ₹20 extra AstroVeda credits</small></div>' +
+        '<p>Secure payments are being connected. Recharge is not live yet, and no payment will be taken on this screen.</p>' +
+        '<button class="btn btn-primary" id="rechargeComingSoonClose">Got it</button>'
+      );
+      $("#rechargeComingSoonClose")?.addEventListener("click", closeModal);
+    };
+
+    $("#guestRecharge")?.addEventListener("click", showRechargeComingSoon);
+
     const { data: recentConversation, error: recentError } = await client
       .from("conversations")
       .select("id, language")
@@ -972,17 +1064,20 @@
         .select("id")
         .single();
       if (createError || !createdConversation?.id) {
-        addBubble("I could not create a conversation for your account. Please refresh and try again.");
-        form.querySelector("button").disabled = true;
+        addBubble("I could not create a conversation for this session. Please refresh and try again.");
+        sendButton.disabled = true;
         return;
       }
       conversationId = createdConversation.id;
     }
 
+    if (isGuest) await refreshGuestTrialStatus();
+
     form.addEventListener("submit", async event => {
       event.preventDefault();
       const question = input.value.trim();
-      if (!question || sendButton.disabled) return;
+      if (!question || sendButton.disabled || guestTrialLocked) return;
+
       input.value = "";
       input.disabled = true;
       sendButton.disabled = true;
@@ -991,14 +1086,6 @@
       const pending = addBubble("AstroVeda is preparing your response…");
 
       try {
-        const { error: insertError } = await client.from("messages").insert({
-          conversation_id: conversationId,
-          user_id: userId,
-          role: "user",
-          content: question
-        });
-        if (insertError) throw insertError;
-
         const { data, error } = await client.functions.invoke("astro-chat", {
           body: { question, language, conversation_id: conversationId }
         });
@@ -1021,33 +1108,37 @@
           requestError.code = data.code || "";
           throw requestError;
         }
+
         pending.textContent = data?.reply || "The AI service returned an empty response.";
-        if (isGuest && Number.isInteger(data?.guest_remaining)) {
-          const quota = $("#guestQuota");
-          if (quota) quota.textContent = data.guest_remaining + " free question" + (data.guest_remaining === 1 ? "" : "s") + " remaining in this guest session.";
-          if (data.guest_remaining <= 0) {
-            input.disabled = true;
-            sendButton.disabled = true;
-            guestLimitReached = true;
-                        if (quota) quota.textContent = "You’ve used all 3 free questions in this guest session.";
-          }
+        if (isGuest && data?.guest_trial_expires_at) {
+          startGuestCountdown(data.guest_trial_expires_at);
         }
         box.scrollTop = box.scrollHeight;
       } catch (error) {
         pending.textContent = error.message || "AI is temporarily unavailable. Please try again.";
-        if (error.code === "GUEST_LIMIT_REACHED") {
-          if ($("#guestQuota")) $("#guestQuota").textContent = "You’ve used all 3 free questions in this guest session.";
-          guestLimitReached = true;
-          input.disabled = true;
-          sendButton.disabled = true;
+        if (isGuest && ["TRIAL_EXPIRED", "FAIR_USE_LIMIT"].includes(error.code)) {
+          if (error.code === "TRIAL_EXPIRED") showRechargeNotice();
+          else {
+            const quota = $("#guestQuota");
+            if (quota) quota.textContent = "This guest session reached its fair-use limit.";
+            guestTrialLocked = true;
+            input.disabled = true;
+            sendButton.disabled = true;
+            if ($("#guestPaywall")) $("#guestPaywall").hidden = false;
+          }
+        } else if (isGuest && error.code === "RATE_LIMITED") {
+          showToast("Please wait a moment before sending another question.");
+        } else if (isGuest) {
+          await refreshGuestTrialStatus();
         }
       } finally {
-        input.disabled = guestLimitReached;
-        sendButton.disabled = guestLimitReached;
-        sendButton.textContent = guestLimitReached ? "Guest limit reached" : "Send";
-        if (!guestLimitReached) input.focus();
+        input.disabled = guestTrialLocked;
+        sendButton.disabled = guestTrialLocked;
+        sendButton.textContent = guestTrialLocked ? "Trial ended" : "Send";
+        if (!guestTrialLocked) input.focus();
       }
     });
+
     input?.focus();
   }
 
