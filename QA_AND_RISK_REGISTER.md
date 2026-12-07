@@ -113,3 +113,16 @@ This document records the scope reviewed in the current static frontend package.
 - [ ] Guest requests are rate-limited to two-second spacing and a 20-request fair-use ceiling.
 - [ ] On expiry, chat composer locks and ₹99 recharge / planned ₹20 bonus are shown as coming soon.
 - [ ] No payment is collected until Razorpay orders, signature-verified webhooks, idempotency, ledger and refunds are implemented.
+
+### Razorpay payment acceptance tests
+- [ ] Test Mode RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET configured only in Supabase Function Secrets.
+- [ ] New order is always server-fixed to ₹99 / 9,900 paise / INR; frontend cannot modify the amount.
+- [ ] Guest user links an email to the same Supabase Auth user ID before recharge.
+- [ ] Razorpay Checkout opens with the server-created order ID.
+- [ ] Checkout signature is verified server-side and payment entity is fetched from Razorpay.
+- [ ] Wallet credit occurs only for captured payment with matching order ID, amount and currency.
+- [ ] order.paid webhook HMAC uses raw request body and X-Razorpay-Signature.
+- [ ] Duplicate x-razorpay-event-id does not create duplicate credits.
+- [ ] Each valid payment creates exactly ₹99 top-up + ₹20 bonus ledger entries once.
+- [ ] Test authorized-only, failed, cancelled, delayed webhook, retry, duplicate webhook and refund cases.
+- [ ] Live Mode is not enabled until paid chat usage tariff and debit logic, refunds and legal review are ready.
