@@ -172,3 +172,42 @@ Use these exact values in Authentication → URL Configuration:
 - Redirect URL: `https://bindasvipul999-crypto.github.io/astrovael-website/`
 
 Do not include tracking query parameters such as `?utm_source=chatgpt.com`. The frontend now deliberately removes query parameters when constructing the email redirect. The current app is hosted at a repository subpath; keep `/astrovael-website/` in both entries.
+
+
+## 10. Bilingual city autocomplete and location lookup
+
+The birth profile form now includes:
+- Local English/Hindi city aliases for common Indian cities, including Saharanpur / सहारनपुर.
+- A secure `location-suggest` Edge Function that proxies Geoapify's City Autocomplete API after the user has signed in.
+- The selected suggestion stores the canonical city, state, country, latitude, longitude and IANA timezone in the user's birth profile when those values are returned.
+- If live geocoding is not configured or unavailable, local suggestions continue to work and users can type a full city, state and country.
+
+### Configure Geoapify (free plan)
+
+1. Open https://myprojects.geoapify.com/ and sign in.
+2. Click **Create project** and name it `AstroVeda`.
+3. Geoapify creates the first API key automatically. Open the project → **API Keys** → copy the key for your server-side geocoding project.
+4. Open the AstroVeda Supabase Edge Function Secrets page: https://supabase.com/dashboard/project/dzmdmkovziytgixdbygt/functions/secrets
+5. Add one secret:
+   - Key: `GEOAPIFY_API_KEY`
+   - Value: paste the Geoapify API key
+6. Click **Save**.
+
+Do not put the Geoapify key in `app.js`, `supabase-config.js`, GitHub or this chat. The location-suggest and kundli-calculate Edge Functions read the secret server-side. Supabase applies new Function Secrets immediately; no redeploy is required for a secret-only change.
+
+Geoapify currently documents a free plan with up to 3,000 geocoding requests/day and no credit card required. The free plan can be used commercially when Geoapify and OpenStreetMap attribution requirements are met. Review current terms and usage in your Geoapify project before launch.
+
+### Test autocomplete
+
+1. Sign in to AstroVeda.
+2. Open Create free birth chart.
+3. In Birth city / country, type `Sahar` or `सहार`.
+4. Choose the Saharanpur suggestion. It should display the English city, state, India and its Hindi alias on the local result.
+5. Try another city that is not in the local directory after adding the key; Geoapify's worldwide city suggestions should then appear.
+6. Save the birth profile again. If a live Geoapify result was selected, its coordinates and timezone are saved with the profile.
+
+### Test account state after email sign-in
+
+The app now subscribes to Supabase Auth changes before loading the current session and re-checks the session when the tab is focused, shown or restored from another tab. The "Log in" header button should change to "My account".
+
+A magic-link session is stored per browser origin and browser storage profile. If Gmail opens the link inside its own in-app browser or a different browser, the original AstroVeda tab may not share that session. In Gmail's link menu choose **Open in Chrome** (Android) or **Open in Safari** (iPhone), and use the same browser where AstroVeda login was started. Return to the AstroVeda tab and refresh.
