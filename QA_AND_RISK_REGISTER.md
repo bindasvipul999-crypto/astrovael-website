@@ -94,3 +94,12 @@ This document records the scope reviewed in the current static frontend package.
 - [ ] Anonymous user cannot read another user's profiles, birth profiles, charts or conversations.
 - [ ] UI labels the session as Guest Mode and explains that clearing browser data or switching devices loses access.
 - [ ] CAPTCHA/Turnstile and guest-to-permanent account linking/merge are completed before paid advertising.
+
+
+### Chat response style checks
+- [ ] Landing-page CTA reads "Try Chat".
+- [ ] Chat introduction does not repeat "I am an AI / not human"; the overall website still identifies the product as AI-powered.
+- [ ] Replies are normally 50–90 words, maximum 120, concise and directly answer the question.
+- [ ] Replies use a short heading, 2–3 brief bullets and one practical takeaway where appropriate.
+- [ ] No raw Markdown asterisks or essay-length paragraphs appear in chat bubbles.
+- [ ] Beta chart placements are not presented as independently verified facts.
