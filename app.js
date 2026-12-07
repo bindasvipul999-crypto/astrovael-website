@@ -51,11 +51,11 @@
   }
 
   function normalizePhoneNumber(value) {
-    let phone = String(value || "").trim().replace(/[\\s().-]/g, "");
-    if (/^\\d{10}$/.test(phone)) phone = "+91" + phone;
-    else if (/^91\\d{10}$/.test(phone)) phone = "+" + phone;
-    else if (/^\\d{8,15}$/.test(phone)) phone = "+" + phone;
-    return /^\\+[1-9]\\d{7,14}$/.test(phone) ? phone : null;
+    let phone = String(value || "").trim().replace(/[\s().-]/g, "");
+    if (/^\d{10}$/.test(phone)) phone = "+91" + phone;
+    else if (/^91\d{10}$/.test(phone)) phone = "+" + phone;
+    else if (/^\d{8,15}$/.test(phone)) phone = "+" + phone;
+    return /^\+[1-9]\d{7,14}$/.test(phone) ? phone : null;
   }
 
   function setAccountButton(session) {
@@ -103,7 +103,7 @@
       const token = $("#phoneOtp")?.value.trim();
       const errorNode = $("#otpError");
       const button = $('button[type="submit"]', event.currentTarget);
-      if (!/^\\d{6}$/.test(token || "")) {
+      if (!/^\d{6}$/.test(token || "")) {
         errorNode.textContent = "Please enter the 6-digit code.";
         return;
       }
@@ -328,7 +328,7 @@
       else if (dob > today) message = "Date of birth cannot be in the future.";
       else if (!data.time) message = "Please enter your birth time.";
       else if (!data.place?.trim()) message = "Please enter your birth city and country.";
-      else if (data.email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(data.email)) message = "Please enter a valid email address or leave it blank.";
+      else if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) message = "Please enter a valid email address or leave it blank.";
       else if (!data.consent) message = "Please consent before saving your birth details.";
 
       if (message) {
@@ -508,11 +508,11 @@
   }
 
   function showPrivacy() {
-    openModal(`<div class="eyebrow">ASTROVEDA · PREVIEW</div><h2>Privacy notice</h2><p>This preview stores the birth details you submit in local browser storage on this device. It does not create an account or send details to an AstroVeda server. Anyone with access to this browser profile may be able to access locally stored details. Avoid entering sensitive real customer information.</p><p>Before public customer launch, AstroVeda needs a reviewed privacy policy, explicit consent, secure authentication, server-side access controls, encryption in transit and at rest, retention/deletion workflows, incident response and applicable legal review.</p>`);
+    openModal(`<div class="eyebrow">ASTROVEDA · PRIVACY</div><h2>Your details, your choice.</h2><p>AstroVeda uses Supabase Auth for mobile-number sign-in. When you submit the birth profile form and tick the consent box, your name, preferred language and birth details are saved to your AstroVeda account. Access to account records is restricted using database Row Level Security.</p><p>The AI chat on this version is still a scripted demo; it is not a live AI service. Do not submit information about another person unless you have their permission. Avoid relying on astrology for medical, legal or financial decisions.</p><p>For a production launch, AstroVeda still needs a published privacy policy, support contact, deletion/export process, security review and retention schedule. Do not treat this preview as a finished public service.</p>`);
   }
 
   function showTerms() {
-    openModal(`<div class="eyebrow">ASTROVEDA · PREVIEW</div><h2>Terms of use</h2><p>This website is a demonstration. Sample content is not a real personalised reading. Astrology is interpretive and must not be treated as guaranteed prediction or as a substitute for medical, mental-health, legal, financial or other professional advice.</p><p>Paid plans, subscriptions and payment processing are not active. No payment is collected through this preview. Production terms, refund/cancellation rules and consumer disclosures require legal review before launch.</p>`);
+    openModal(`<div class="eyebrow">ASTROVEDA · PREVIEW</div><h2>Terms of use</h2><p>AstroVeda is an early integration preview. Phone OTP and cloud birth-profile saving are implemented in this branch but require SMS-provider setup and deployment before they can be used. The AI chat is scripted, not a live AI astrologer. Astrology is interpretive and must not be treated as a guaranteed prediction or as a substitute for medical, mental-health, legal, financial or other professional advice.</p><p>Paid plans, subscriptions and payment processing are not active. No payment is collected through this preview. Production terms, refund/cancellation rules and consumer disclosures require legal review before launch.</p>`);
   }
 
   function initialise() {
