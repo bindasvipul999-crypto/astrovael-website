@@ -1,4 +1,4 @@
-const CACHE_NAME = "astroveda-city-dropdown-fix-v2";
+const CACHE_NAME = "astroveda-guest-mode-v1";
 const APP_FILES = [
   "./",
   "./index.html",
