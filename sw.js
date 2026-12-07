@@ -1,9 +1,11 @@
-const CACHE_NAME = "astroveda-preview-final-1";
+const CACHE_NAME = "astroveda-supabase-v1";
 const APP_FILES = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./supabase-config.js",
+  "./supabase-client.js",
   "./manifest.webmanifest",
   "./assets/icon.svg",
   "./assets/icon-192.png",
