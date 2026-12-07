@@ -85,6 +85,9 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false }
   });
 
+  let guestRemaining: number | null = null;
+  const isGuest = userData.user.is_anonymous === true;
+
   const { data: conversation, error: conversationError } = await admin
     .from("conversations")
     .select("id, language")
@@ -93,6 +96,22 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
 
   if (conversationError || !conversation) return json({ error: "Conversation not found for this account." }, 404);
+
+  if (isGuest) {
+    const { data: quotaRows, error: quotaError } = await admin.rpc("claim_guest_chat_question", {
+      p_user_id: userData.user.id
+    });
+    if (quotaError) return json({ error: "Guest question limit could not be checked. Please try again.", code: "GUEST_QUOTA_ERROR" }, 500);
+    const quota = Array.isArray(quotaRows) ? quotaRows[0] : quotaRows;
+    if (!quota?.allowed) {
+      return json({
+        error: "You have used all 3 free AI questions in this guest session. Sign in when you are ready to continue. Your guest history remains tied to this browser session.",
+        code: "GUEST_LIMIT_REACHED",
+        guest_remaining: 0
+      }, 429);
+    }
+    guestRemaining = Number(quota.remaining);
+  }
 
   const { data: chartRow } = await admin
     .from("kundli_charts")
@@ -135,24 +154,32 @@ Deno.serve(async (req: Request) => {
   }
 
   const model = Deno.env.get("OPENAI_MODEL") || "gpt-6-luna";
-  const openAiResponse = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      "Authorization": "Bearer " + openAiKey,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      model,
-      max_output_tokens: 900,
-      input: [
-        { role: "system", content: systemText + "\n\n" + chartContext + "\n\nRespond in language code: " + language + "." },
-        ...history
-      ]
-    })
-  });
+  let openAiResponse: Response;
+  try {
+    openAiResponse = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + openAiKey,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model,
+        max_output_tokens: 900,
+        input: [
+          { role: "system", content: systemText + "\n\n" + chartContext + "\n\nRespond in language code: " + language + "." },
+          ...history
+        ]
+      })
+    });
+  } catch (error) {
+    if (isGuest) await admin.rpc("release_guest_chat_question", { p_user_id: userData.user.id });
+    console.error("AstroVeda OpenAI network request failed:", error);
+    return json({ error: "AI service could not be reached. Your guest question was not counted. Please retry.", code: "AI_NETWORK_ERROR" }, 502);
+  }
 
   const responseJson = await openAiResponse.json().catch(() => ({}));
   if (!openAiResponse.ok) {
+    if (isGuest) await admin.rpc("release_guest_chat_question", { p_user_id: userData.user.id });
     await admin.from("ai_usage").insert({
       user_id: userData.user.id,
       conversation_id: conversationId,
@@ -171,7 +198,10 @@ Deno.serve(async (req: Request) => {
     .join("\n")
     .trim();
 
-  if (!reply) return json({ error: "The AI provider returned an empty answer.", code: "AI_EMPTY_RESPONSE" }, 502);
+  if (!reply) {
+    if (isGuest) await admin.rpc("release_guest_chat_question", { p_user_id: userData.user.id });
+    return json({ error: "The AI provider returned an empty answer. Your guest question was not counted.", code: "AI_EMPTY_RESPONSE" }, 502);
+  }
 
   const { error: saveError } = await admin.from("messages").insert({
     conversation_id: conversationId,
@@ -203,6 +233,7 @@ Deno.serve(async (req: Request) => {
     reply,
     model,
     chart_context_used: Boolean(chartRow?.chart_json),
-    stored: !saveError
+    stored: !saveError,
+    ...(isGuest ? { guest_remaining: guestRemaining } : {})
   });
 });
