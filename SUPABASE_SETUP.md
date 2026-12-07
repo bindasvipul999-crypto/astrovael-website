@@ -163,3 +163,12 @@ Trial-only recipients and templates mean this is for controlled testing, not pub
 The current frontend passes the current page URL as `emailRedirectTo`. That URL must match the Redirect URLs allow-list. Copy the actual website URL from the browser address bar; do not use the placeholder literally.
 
 The default template cannot be edited on this page until Custom SMTP is configured. Do not paste an OTP body into the preview. Numeric email OTP is a later step: after custom SMTP is configured, edit both Magic Link/OTP and Confirm Signup templates to include `{{ .Token }}`.
+
+## Exact GitHub Pages URL for this repository
+
+Use these exact values in Authentication → URL Configuration:
+
+- Site URL: `https://bindasvipul999-crypto.github.io/astrovael-website/`
+- Redirect URL: `https://bindasvipul999-crypto.github.io/astrovael-website/`
+
+Do not include tracking query parameters such as `?utm_source=chatgpt.com`. The frontend now deliberately removes query parameters when constructing the email redirect. The current app is hosted at a repository subpath; keep `/astrovael-website/` in both entries.
