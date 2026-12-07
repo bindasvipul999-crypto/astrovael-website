@@ -26,7 +26,8 @@ This document records the scope reviewed in the current static frontend package.
 - [ ] Homepage loads without horizontal scroll.
 - [ ] Header links scroll to Explore, How it works and Our promise.
 - [ ] Create birth chart opens form.
-- [ ] Phone login sends an OTP after SMS provider setup; correct OTP signs in and an incorrect OTP shows an error.\n- [ ] Empty form shows helpful validation.
+- [ ] Phone login sends an OTP after SMS provider setup; correct OTP signs in and an incorrect OTP shows an error.
+- [ ] Empty form shows helpful validation.
 - [ ] Future DOB is rejected.
 - [ ] After mobile OTP sign-in, valid test birth details save to the signed-in account and confirmation says they are saved to the account.
 - [ ] Refresh does not crash if local storage contains malformed JSON (test by setting `astroveda_preview_profile_v1` to `{bad json` in DevTools).
@@ -35,7 +36,9 @@ This document records the scope reviewed in the current static frontend package.
 - [ ] Voice feature works where supported and shows fallback where not.
 - [ ] Privacy, Terms and Contact open.
 - [ ] Plan buttons do not pretend to take payment.
-- [ ] Refresh preserves the authenticated session; account button shows My account.\n- [ ] Test that a second authenticated test user cannot read or update the first user’s birth profile.\n- [ ] Browser console has no uncaught errors.
+- [ ] Refresh preserves the authenticated session; account button shows My account.
+- [ ] Test that a second authenticated test user cannot read or update the first user’s birth profile.
+- [ ] Browser console has no uncaught errors.
 
 ### Mobile (real Android Chrome and iPhone Safari)
 - [ ] Header menu opens, links work and menu closes after selection.
