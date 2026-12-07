@@ -1029,14 +1029,14 @@
             input.disabled = true;
             sendButton.disabled = true;
             guestLimitReached = true;
-            pending.textContent += "\n\nYou have used your 3 free guest questions. Your conversation remains temporary in this browser; account linking is not available in this first Guest Mode release.";
+                        if (quota) quota.textContent = "You’ve used all 3 free questions in this guest session.";
           }
         }
         box.scrollTop = box.scrollHeight;
       } catch (error) {
         pending.textContent = error.message || "AI is temporarily unavailable. Please try again.";
         if (error.code === "GUEST_LIMIT_REACHED") {
-          if ($("#guestQuota")) $("#guestQuota").textContent = "0 free questions remaining.";
+          if ($("#guestQuota")) $("#guestQuota").textContent = "You’ve used all 3 free questions in this guest session.";
           guestLimitReached = true;
           input.disabled = true;
           sendButton.disabled = true;
