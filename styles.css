@@ -81,3 +81,8 @@ body.modal-open{overflow:hidden}
 .city-option-meta{font-size:11px;color:#766457}
 .city-option-alias{font-size:11px;color:#a36b35}
 .city-empty{padding:12px;color:#79695d;font-size:12px;line-height:1.5}
+
+
+/* Guest mode disclosure and free-question counter */
+.guest-session-note{background:#fff1df;border:1px solid #efd9bc;border-radius:10px;padding:10px 12px;color:#76563a!important;font-size:10px!important;line-height:1.55}
+.guest-quota{background:#fff1df;border:1px solid #e9c996;border-radius:10px;padding:10px 12px;color:#79502b;font-size:11px;font-weight:750;margin:10px 0}
