@@ -10,7 +10,8 @@ This is an **early integration preview** for AstroVeda. The integration branch a
 - Common city suggestions using a browser datalist. This is a curated starter list, not a live geocoding service and not an exhaustive global directory.
 - Supabase JavaScript client with phone OTP sign-in and cloud birth-profile persistence (SMS provider setup required).
 - Chat composer with visible input, Enter-to-send, max-length guard and safe text rendering.
-- Honest demo response labels; no claim that a scripted response is live AI.
+- Authenticated OpenAI Responses API Edge Function for AI chat; requires `OPENAI_API_KEY` in Supabase Function Secrets before real responses are available.
+- Authenticated beta Kundli calculation Edge Function; requires `GEOAPIFY_API_KEY` and independent chart validation before production use.
 - Browser speech-synthesis feature detection and graceful fallback.
 - Functional mobile navigation, Privacy, Terms, Contact, and plan preview actions.
 - PWA manifest, icons and a service worker with cache versioning, old-cache cleanup, same-origin handling and network-first navigation fallback.
@@ -21,9 +22,9 @@ This is an **early integration preview** for AstroVeda. The integration branch a
 The following are **not active yet** and must not be advertised as available:
 1. Actual SMS OTP delivery: the phone sign-in UI and Supabase calls are implemented, but Phone Auth and an SMS provider must be configured and tested.
 2. Fully reviewed production privacy, consent, deletion/export, retention and support workflows.
-3. Live AI responses and real-time AI voice.
-4. Accurate Vedic chart calculations.
-5. City geocoding, latitude/longitude lookup, historical timezone and daylight-saving resolution.
+3. Live AI responses are not yet usable until `OPENAI_API_KEY` is added to Supabase Function Secrets; real-time AI voice is not implemented.
+4. Kundli beta code is deployed, but it requires `GEOAPIFY_API_KEY` and must pass independent reference-chart validation before production claims.
+5. City geocoding, latitude/longitude lookup, historical timezone and daylight-saving resolution are not production-certified.
 6. Kundli components such as Lagna, planetary longitudes, houses, Nakshatra, Dasha, divisional charts or compatibility calculations.
 7. Payment gateway, signed payment webhooks, subscriptions, refund/cancellation workflow or server-ledger wallet.
 8. Admin dashboard, customer support ticketing, analytics and audit logs.
