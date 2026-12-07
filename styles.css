@@ -44,3 +44,20 @@ body.modal-open{overflow:hidden}
 .consent-row{display:flex;align-items:flex-start;gap:10px;margin:16px 0;padding:12px;background:#fff1df;border:1px solid #ecd8bd;border-radius:10px}
 .consent-row input{width:16px;height:16px;flex:0 0 16px;margin:2px 0 0;accent-color:#d9852f}
 .consent-row label{font-size:10px;line-height:1.55;color:#655448;font-weight:650}
+
+
+/* AstroVeda AI chat + Kundli result components */
+.chatbox{min-height:205px;max-height:42vh;height:300px}
+.kundli-result{margin-top:20px;padding-top:15px;border-top:1px solid #ead8c3}
+.kundli-result h3{font:25px var(--serif);margin:8px 0 15px;color:#3b2a21}
+.kundli-result h4{font:17px var(--serif);margin:20px 0 8px;color:#684528}
+.table-scroll{width:100%;overflow-x:auto;border:1px solid #ead9c6;border-radius:10px;background:#fff}
+.kundli-table{border-collapse:collapse;width:100%;min-width:430px;font-size:10px;text-align:left}
+.kundli-table th,.kundli-table td{padding:9px 10px;border-bottom:1px solid #f0e4d6;white-space:nowrap}
+.kundli-table th{background:#fff1df;color:#865629;font-size:9px;letter-spacing:.04em}
+.kundli-table tr:last-child td{border-bottom:0}
+.kundli-house-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.kundli-house{display:flex;flex-direction:column;gap:4px;padding:9px 7px;border:1px solid #ead9c6;border-radius:9px;background:#fff;font-size:10px}
+.kundli-house b{color:#9a612c;font-size:9px}
+.kundli-house span{font-weight:700}
+@media(max-width:480px){.kundli-house-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kundli-house{padding:8px 6px}}
