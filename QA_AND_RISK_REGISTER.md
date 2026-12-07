@@ -18,7 +18,7 @@ This document records the scope reviewed in the current static frontend package.
 | Voice | Unsupported browser API could throw | Feature detection, graceful message, cancel prior speech |
 | Service worker | Old cache could persist / stale HTML | Versioned cache, old AstroVeda cache cleanup, network-first navigation |
 | Accessibility | Focus indicator and reduced motion missing | Focus-visible styling, reduced-motion media query, dialog labels |
-| Legal copy | Preview might be mistaken for production | Privacy and terms disclose local-only demo and non-production state |
+| Legal copy | Preview might be mistaken for production | Privacy and terms disclose Supabase account storage, scripted demo AI and non-production state |
 
 ## B. Manual acceptance tests required before sharing broadly
 
@@ -26,16 +26,16 @@ This document records the scope reviewed in the current static frontend package.
 - [ ] Homepage loads without horizontal scroll.
 - [ ] Header links scroll to Explore, How it works and Our promise.
 - [ ] Create birth chart opens form.
-- [ ] Empty form shows helpful validation.
+- [ ] Phone login sends an OTP after SMS provider setup; correct OTP signs in and an incorrect OTP shows an error.\n- [ ] Empty form shows helpful validation.
 - [ ] Future DOB is rejected.
-- [ ] Valid demo details save and confirmation clearly says "saved on this device".
+- [ ] After mobile OTP sign-in, valid test birth details save to the signed-in account and confirmation says they are saved to the account.
 - [ ] Refresh does not crash if local storage contains malformed JSON (test by setting `astroveda_preview_profile_v1` to `{bad json` in DevTools).
 - [ ] Chat input is visible, accepts text, Enter submits, Send submits, blank message does nothing.
 - [ ] HTML-like input such as `<img src=x onerror=alert(1)>` appears as text and does not execute.
 - [ ] Voice feature works where supported and shows fallback where not.
 - [ ] Privacy, Terms and Contact open.
 - [ ] Plan buttons do not pretend to take payment.
-- [ ] Browser console has no uncaught errors.
+- [ ] Refresh preserves the authenticated session; account button shows My account.\n- [ ] Test that a second authenticated test user cannot read or update the first user’s birth profile.\n- [ ] Browser console has no uncaught errors.
 
 ### Mobile (real Android Chrome and iPhone Safari)
 - [ ] Header menu opens, links work and menu closes after selection.
