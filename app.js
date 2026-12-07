@@ -169,7 +169,7 @@
             longitude: item.longitude,
             timezone_id: item.timezone_id,
             confidence_city_level: item.confidence_city_level,
-            source: "geoapify"
+            liveLocation: true
           });
         }
       });
