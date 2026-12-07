@@ -27,7 +27,7 @@ The following are **not active yet** and must not be advertised as available:
 6. Kundli beta code is deployed, but it requires `GEOAPIFY_API_KEY` and must pass independent reference-chart validation before production claims.
 7. City geocoding and live worldwide city suggestions use the deployed Geoapify proxy; set GEOAPIFY_API_KEY in Supabase Function Secrets. Location accuracy and historical timezone/DST resolution still need independent checks.
 8. Kundli components such as Lagna, planetary longitudes, houses, Nakshatra, Dasha, divisional charts or compatibility calculations.
-9. Payment gateway, signed payment webhooks, subscriptions, refund/cancellation workflow or server-ledger wallet.
+9. Production payment activation, paid-chat usage metering/debits, refunds/cancellation workflow and pricing disclosure. Razorpay Starter Recharge code is present; only Test Mode should be configured during integration.
 10. Admin dashboard, customer support ticketing, analytics and audit logs.
 11. Production security testing, backups, monitoring and incident response.
 12. Native Android/iOS app store packages.
@@ -65,3 +65,22 @@ The `public` schema is the default exposed schema. This database migration expli
 ## Launch gate
 
 Do not launch paid acquisition or invite customers to submit real birth data until the missing production services, privacy/terms, security review, payment reconciliation and calculation validation are complete.
+
+## 14. Razorpay Starter Recharge (Test Mode first)
+
+The payment backend includes:
+- razorpay-create-order: authenticated order creation. The amount/package is server-fixed to ₹99 (9,900 paise).
+- razorpay-verify-payment: checkout signature verification plus a server-side Razorpay payment lookup. Wallet credits are added only when the payment status is captured.
+- razorpay-webhook: public endpoint with HMAC-SHA256 verification of the raw body and event-id idempotency; listens for order.paid.
+- fulfill_razorpay_starter_recharge: atomic database fulfillment that marks the order paid and adds two ledger rows: ₹99 paid top-up and ₹20 promotional bonus (₹119 total AstroVeda credits).
+- Account modal displays the current balance, and the recharge checkout uses the Razorpay Checkout SDK. Guest users can link an email to the same anonymous Supabase user ID before purchase.
+
+### Before any real-money launch
+1. Use Razorpay Test Mode credentials only for development.
+2. Add these three server-side Function Secrets: RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET.
+3. Configure the Test Mode webhook endpoint and subscribe to order.paid.
+4. Complete simulated checkout tests, duplicate-webhook tests and refund/cancellation workflow.
+5. Define and implement paid chat usage pricing/debit rules. Current integration stores ₹119 credits but deliberately does not spend them yet.
+6. Only after the above and legal review, use separate Live Mode keys and Live Mode webhook secret.
+
+No Razorpay key secret or webhook secret belongs in app.js, supabase-config.js, GitHub, or a mobile app package.
