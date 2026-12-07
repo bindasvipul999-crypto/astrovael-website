@@ -109,7 +109,10 @@
       const token = $("#loginOtp")?.value.trim();
       const errorNode = $("#otpError");
       const button = $('button[type="submit"]', event.currentTarget);
-      if (!/^\\d{6}$/.test(token || "")) {
+      const otpText = String(token || "");
+      const isSixDigitOtp = otpText.length === 6 &&
+        Array.from(otpText).every(char => char >= "0" && char <= "9");
+      if (!isSixDigitOtp) {
         errorNode.textContent = "Please enter the 6-digit code.";
         return;
       }
@@ -202,7 +205,16 @@
         const errorNode = $("#loginError");
         const button = $('button[type="submit"]', event.currentTarget);
         const email = String($("#loginEmail")?.value || "").trim().toLowerCase();
-        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+        const emailParts = email.split("@");
+        const emailDomain = emailParts[1] || "";
+        const validEmail = emailParts.length === 2 &&
+          emailParts[0].length > 0 &&
+          emailDomain.length > 3 &&
+          emailDomain.includes(".") &&
+          !emailDomain.startsWith(".") &&
+          !emailDomain.endsWith(".") &&
+          !email.includes(" ");
+        if (!validEmail) {
           errorNode.textContent = "Please enter a valid email address.";
           return;
         }
