@@ -250,3 +250,23 @@ AstroVeda now uses Supabase Anonymous Auth for visitors who want to try the prod
 AstroVeda now exposes an **Install App** action in supported browsers. On Android/desktop browsers that fire `beforeinstallprompt`, the button opens the native install prompt. On iPhone/iPad Safari it explains Add to Home Screen steps. The site already includes a web app manifest, 192/512 PNG icons, and a service worker.
 
 This is the fastest app-like distribution path for the current 1–2 day MVP. It is not a native APK or Play Store listing. A Google Play Android package can be produced later as a Trusted Web Activity (TWA) using Bubblewrap and Digital Asset Links. Play Store release and billing-policy compliance remain separate tasks.
+
+
+## 13. Five-minute Guest Chat trial
+
+The Guest Chat experience now uses a server-side five-minute trial instead of a three-question cap.
+
+- The timer begins on the first guest question submission.
+- Supabase stores `started_at` and `expires_at` in `public.guest_chat_trials`.
+- The `astro-chat` Edge Function checks the expiry before accepting each guest prompt.
+- Reopening Chat asks the backend for the current trial status; it does not reset the timer.
+- A 20-request fair-use ceiling and minimum two-second spacing are enforced server-side.
+- After expiry, the UI shows the ₹99 Starter Recharge concept with a planned ₹20 bonus, clearly marked **Coming soon**. No payment is accepted until Razorpay order creation and signed webhook verification are implemented.
+
+### Test the timer
+1. Open AstroVeda in a fresh private browser session.
+2. Start Guest Chat. It should say the timer starts with your first question.
+3. Send one question. The server creates the five-minute trial and the UI countdown begins from the server expiry.
+4. Close and reopen Chat in the same browser. Remaining time should continue rather than reset.
+5. Wait until the timer expires. The composer should lock and the ₹99 recharge panel should appear.
+6. The recharge panel must clearly state payments are not live yet and must not collect money.
