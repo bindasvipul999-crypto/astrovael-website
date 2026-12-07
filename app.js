@@ -328,27 +328,202 @@
     }
   }
 
-  function showGuestSessionInfo() {
+  function showGuestSessionInfo(client = authClient()) {
     openModal(`
       <div class="eyebrow">ASTROVEDA · GUEST MODE</div>
       <h2>You’re exploring without an account.</h2>
-      <p>Your chart and chat are attached to a temporary guest session. You can keep using AstroVeda in this browser without entering an email address or mobile number.</p>
-      <p><b>Important:</b> Guest sessions cannot currently be recovered on another device or after browser/site data is cleared. The option to convert this guest session into a permanent account while keeping its history is being prepared.</p>
-      <button class="btn btn-primary" id="guestContinue">Continue exploring</button>
+      <p>Your chart and chat are attached to a temporary guest session. Secure it with your email before recharging so you can recover it later.</p>
+      <button class="btn btn-primary" id="guestSecureAccount">Secure account & recharge</button>
+      <button class="btn btn-outline" id="guestContinue">Continue exploring</button>
+      <p class="note">Your existing guest birth profile and conversation stay with the same account when you verify your email.</p>
     `);
+    $("#guestSecureAccount")?.addEventListener("click", () => beginGuestAccountLink(client));
     $("#guestContinue")?.addEventListener("click", closeModal);
+  }
+
+  async function getWalletBalancePaise(client, userId) {
+    const { data, error } = await client
+      .from("wallet_ledger")
+      .select("entry_type, amount_paise")
+      .eq("user_id", userId);
+    if (error) throw error;
+    return (data || []).reduce((balance, entry) => {
+      const amount = Number(entry.amount_paise || 0);
+      return balance + (entry.entry_type === "debit" ? -amount : amount);
+    }, 0);
+  }
+
+  function beginGuestAccountLink(client) {
+    openModal(`
+      <div class="eyebrow">SECURE YOUR ASTROVEDA SESSION</div>
+      <h2>Save your chat and recharge safely.</h2>
+      <p>Verify your email to turn this temporary guest session into a permanent account. Your existing guest user ID, birth profile and chat history stay attached to the same account.</p>
+      <form id="guestAccountLinkForm">
+        <div class="field"><label for="guestAccountEmail">Email address</label><input id="guestAccountEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required></div>
+        <p class="form-error" id="guestAccountLinkError" role="alert" aria-live="polite"></p>
+        <button class="btn btn-primary" type="submit">Send secure verification link</button>
+      </form>
+      <p class="note">Use the same browser and device when opening the email link. Public customer email delivery requires configured SMTP.</p>
+    `);
+
+    $("#guestAccountLinkForm")?.addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = $('button[type="submit"]', event.currentTarget);
+      const errorNode = $("#guestAccountLinkError");
+      const email = String($("#guestAccountEmail")?.value || "").trim().toLowerCase();
+      if (!email || !email.includes("@") || email.endsWith("@")) {
+        errorNode.textContent = "Enter a valid email address.";
+        return;
+      }
+      button.disabled = true;
+      button.textContent = "Sending verification link…";
+      const { data: currentData, error: currentError } = await client.auth.getUser();
+      if (currentError || !currentData.user?.is_anonymous) {
+        errorNode.textContent = "This guest session has changed. Refresh the page and try again.";
+        button.disabled = false;
+        button.textContent = "Send secure verification link";
+        return;
+      }
+
+      const redirectTo = window.location.origin + window.location.pathname;
+      const { error } = await client.auth.updateUser(
+        { email },
+        { emailRedirectTo: redirectTo }
+      );
+      if (error) {
+        errorNode.textContent = error.message || "The verification email could not be sent.";
+        button.disabled = false;
+        button.textContent = "Send secure verification link";
+        return;
+      }
+
+      try { localStorage.setItem("astroveda_recharge_after_guest_link", "1"); } catch (_) { /* Best effort only. */ }
+      openModal(`
+        <div class="eyebrow">CHECK YOUR EMAIL</div>
+        <h2>One step left.</h2>
+        <p>We sent a verification link to <b>${escapeHTML(email)}</b>.</p>
+        <p>Open it in the same Safari browser on this iPhone. Your guest session will become a permanent account without changing its user ID, so your saved birth profile and chat history stay linked.</p>
+        <button class="btn btn-primary" id="guestLinkDone">Done</button>
+      `);
+      $("#guestLinkDone")?.addEventListener("click", closeModal);
+    });
+  }
+
+  async function openRazorpayCheckout(client, user) {
+    if (!user || user.is_anonymous) {
+      beginGuestAccountLink(client);
+      return;
+    }
+    if (typeof window.Razorpay !== "function") {
+      openModal('<div class="eyebrow">PAYMENT CONNECTION</div><h2>Checkout is unavailable.</h2><p>Please refresh AstroVeda and try again.</p>');
+      return;
+    }
+
+    openModal('<div class="eyebrow">ASTROVEDA · STARTER RECHARGE</div><h2>Creating your secure payment order…</h2><p>Please keep this page open.</p>');
+    const { data: order, error: orderError } = await client.functions.invoke("razorpay-create-order", {
+      body: { package_id: "starter_99" }
+    });
+    if (orderError || !order?.order_id || !order?.key_id) {
+      let message = order?.error || orderError?.message || "Could not create the Razorpay order.";
+      if (orderError?.context?.json) {
+        try {
+          const detail = await orderError.context.json();
+          message = detail.error || message;
+        } catch (_) { /* Keep the SDK message. */ }
+      }
+      openModal('<div class="eyebrow">RECHARGE NOT STARTED</div><h2>Payment order could not be created.</h2><p>' + escapeHTML(message) + '</p><p class="note">No payment has been taken. Please check the Razorpay Test Mode keys in Supabase Function Secrets.</p><button class="btn btn-primary" id="rechargeErrorDone">Got it</button>');
+      $("#rechargeErrorDone")?.addEventListener("click", closeModal);
+      return;
+    }
+
+    closeModal();
+    const checkout = new window.Razorpay({
+      key: order.key_id,
+      amount: order.amount,
+      currency: order.currency,
+      name: order.name || "AstroVeda",
+      description: order.description || "Starter Recharge",
+      order_id: order.order_id,
+      prefill: order.prefill || {},
+      theme: { color: "#c8874b" },
+      retry: { enabled: true },
+      handler: async paymentResponse => {
+        openModal('<div class="eyebrow">VERIFYING PAYMENT</div><h2>Please wait…</h2><p>Razorpay is confirming your payment. Do not pay again.</p>');
+        const { data: verified, error: verifyError } = await client.functions.invoke("razorpay-verify-payment", {
+          body: paymentResponse
+        });
+
+        if (verifyError) {
+          let message = verifyError.message || "Payment confirmation is still pending.";
+          if (verifyError.context?.json) {
+            try {
+              const detail = await verifyError.context.json();
+              message = detail.error || message;
+            } catch (_) { /* Keep the SDK message. */ }
+          }
+          openModal('<div class="eyebrow">PAYMENT STATUS</div><h2>We are confirming your payment.</h2><p>' + escapeHTML(message) + '</p><p class="note">Do not make another payment. Razorpay will also notify AstroVeda through its signed webhook.</p><button class="btn btn-primary" id="paymentStatusDone">Done</button>');
+          $("#paymentStatusDone")?.addEventListener("click", closeModal);
+          return;
+        }
+
+        if (verified?.status === "paid") {
+          let balanceText = "₹119.00";
+          try {
+            const { data: authData } = await client.auth.getUser();
+            if (authData.user) {
+              const balance = await getWalletBalancePaise(client, authData.user.id);
+              balanceText = "₹" + (balance / 100).toFixed(2);
+            }
+          } catch (_) { /* Payment confirmation takes priority over balance display. */ }
+
+          openModal(
+            '<div class="eyebrow">ASTROVEDA · PAYMENT VERIFIED</div>' +
+            '<h2>Recharge successful!</h2>' +
+            '<div class="recharge-success-amount">₹99 <span>+ ₹20 bonus</span></div>' +
+            '<p><b>₹119.00 AstroVeda credits</b> have been added to your wallet.</p>' +
+            '<p>Your current wallet balance: <b>' + escapeHTML(balanceText) + '</b>.</p>' +
+            '<p class="note">Credits are for AstroVeda services only and are not cash-withdrawable or transferable. Paid chat usage pricing is being finalised; no credits have been spent yet.</p>' +
+            '<button class="btn btn-primary" id="paymentSuccessDone">Done</button>'
+          );
+          $("#paymentSuccessDone")?.addEventListener("click", closeModal);
+        } else {
+          openModal('<div class="eyebrow">PAYMENT PROCESSING</div><h2>Payment is not captured yet.</h2><p>Wallet credits will be added only after Razorpay confirms the captured payment. Please do not pay again.</p><button class="btn btn-primary" id="paymentPendingDone">Done</button>');
+          $("#paymentPendingDone")?.addEventListener("click", closeModal);
+        }
+      },
+      modal: {
+        ondismiss: () => showToast("Checkout closed. No wallet credit was added.")
+      }
+    });
+
+    checkout.on("payment.failed", response => {
+      const description = response?.error?.description || "The payment did not complete.";
+      openModal('<div class="eyebrow">PAYMENT NOT COMPLETED</div><h2>No recharge was added.</h2><p>' + escapeHTML(description) + '</p><button class="btn btn-primary" id="paymentFailedDone">Close</button>');
+      $("#paymentFailedDone")?.addEventListener("click", closeModal);
+    });
+
+    checkout.open();
   }
 
   async function showAccount(client, user) {
     const identifier = user.phone || user.email || "verified account";
     const identifierType = user.phone ? "mobile number" : user.email ? "email address" : "account";
+    let balanceText = "₹0.00";
+    try {
+      const balance = await getWalletBalancePaise(client, user.id);
+      balanceText = "₹" + (balance / 100).toFixed(2);
+    } catch (_) { /* The account remains accessible if wallet lookup is unavailable. */ }
+
     openModal(`
       <div class="eyebrow">ASTROVEDA ACCOUNT</div>
       <h2>You're signed in.</h2>
       <p>Your account is connected to the ${identifierType} <b>${escapeHTML(identifier)}</b>.</p>
-      <p>Your birth details are saved in your AstroVeda account when you submit the birth profile form.</p>
-      <button class="btn btn-primary" id="accountSignOut">Log out</button>
+      <div class="wallet-balance-card"><span>AstroVeda wallet balance</span><strong>${escapeHTML(balanceText)}</strong></div>
+      <button class="btn btn-primary" id="accountRecharge">Recharge ₹99 · Get ₹20 bonus</button>
+      <p class="note">Wallet credits are for AstroVeda services only. Paid chat usage pricing is being finalised.</p>
+      <button class="btn btn-outline" id="accountSignOut">Log out</button>
     `);
+    $("#accountRecharge")?.addEventListener("click", () => openRazorpayCheckout(client, user));
     $("#accountSignOut")?.addEventListener("click", async () => {
       const button = $("#accountSignOut");
       button.disabled = true;
@@ -420,7 +595,7 @@
     const { data: userData, error: userError } = await client.auth.getUser();
     if (!userError && userData.user) {
       if (userData.user.is_anonymous === true) {
-        showGuestSessionInfo();
+        showGuestSessionInfo(client);
       } else {
         await showAccount(client, userData.user);
       }
@@ -551,6 +726,23 @@
     });
 
     await refreshAuthState();
+
+    let resumeRecharge = false;
+    try { resumeRecharge = localStorage.getItem("astroveda_recharge_after_guest_link") === "1"; } catch (_) {}
+    if (resumeRecharge) {
+      const { data: refreshed, error: refreshError } = await client.auth.refreshSession();
+      if (!refreshError && refreshed?.session?.user?.is_anonymous === false) {
+        try { localStorage.removeItem("astroveda_recharge_after_guest_link"); } catch (_) {}
+        setAccountButton(refreshed.session);
+        openModal(
+          '<div class="eyebrow">ASTROVEDA ACCOUNT SECURED</div>' +
+          '<h2>Your guest session is now saved.</h2>' +
+          '<p>Your existing birth profile and chat history remain linked to this email-verified account.</p>' +
+          '<button class="btn btn-primary" id="continueToRecharge">Continue to ₹99 recharge</button>'
+        );
+        $("#continueToRecharge")?.addEventListener("click", () => openRazorpayCheckout(client, refreshed.session.user));
+      }
+    }
 
     // A magic link can open a new tab or browser view. Re-check the persisted session
     // whenever the original AstroVeda tab becomes visible/focused again.
@@ -914,16 +1106,15 @@
       .maybeSingle();
     if (profileRow?.preferred_language) language = profileRow.preferred_language;
 
-    const guestMarkup = isGuest
-      ? '<div class="guest-quota" id="guestQuota">5 free minutes. Your timer starts with your first question.</div>' +
-        '<div class="guest-paywall" id="guestPaywall" hidden>' +
-          '<h3>Your free chat time has ended.</h3>' +
-          '<p>Continue your conversation with AstroVeda using a recharge.</p>' +
-          '<div class="recharge-offer"><span>Starter Recharge</span><strong>₹99</strong><small>Planned bonus: ₹20 extra AstroVeda credits</small></div>' +
-          '<button class="btn btn-primary" type="button" id="guestRecharge">Recharge ₹99 · Coming soon</button>' +
-        '</div>' +
-        '<p class="guest-session-note">No login required. Your guest chat is temporary and tied to this browser.</p>'
-      : "";
+    const guestMarkup =
+      '<div class="guest-quota" id="guestQuota">5 free minutes. Your timer starts with your first question.</div>' +
+      '<div class="guest-paywall" id="guestPaywall" hidden>' +
+        '<h3>Your free chat time has ended.</h3>' +
+        '<p>Continue your conversation with AstroVeda using a secure recharge.</p>' +
+        '<div class="recharge-offer"><span>Starter Recharge</span><strong>₹99</strong><small>₹20 extra AstroVeda credits · Total ₹119</small></div>' +
+        '<button class="btn btn-primary" type="button" id="guestRecharge">Continue to recharge</button>' +
+      '</div>' +
+      (isGuest ? '<p class="guest-session-note">No login required. Secure your guest session with email before recharging.</p>' : '<p class="guest-session-note">Your first five minutes are free. Your timer is linked to this account.</p>');
 
     openModal(
       '<div class="eyebrow">ASTROVEDA · ASTROLOGY COMPANION</div>' +
@@ -967,7 +1158,6 @@
     };
 
     const showRechargeNotice = (reason = "expired") => {
-      if (!isGuest) return;
       guestTrialLocked = true;
       input.disabled = true;
       sendButton.disabled = true;
@@ -992,7 +1182,7 @@
     };
 
     const startGuestCountdown = expiresAt => {
-      if (!isGuest || !expiresAt) return;
+      if (!expiresAt) return;
       guestTrialExpiresAt = expiresAt;
       if (guestTrialInterval) clearInterval(guestTrialInterval);
       const tick = () => {
@@ -1008,7 +1198,6 @@
     };
 
     const refreshGuestTrialStatus = async () => {
-      if (!isGuest) return;
       try {
         const { data, error } = await client.functions.invoke("astro-chat", {
           body: { action: "trial_status" }
@@ -1079,7 +1268,7 @@
       conversationId = createdConversation.id;
     }
 
-    if (isGuest) await refreshGuestTrialStatus();
+    await refreshGuestTrialStatus();
 
     form.addEventListener("submit", async event => {
       event.preventDefault();
@@ -1118,8 +1307,8 @@
         }
 
         pending.textContent = data?.reply || "The AI service returned an empty response.";
-        if (isGuest && data?.guest_trial_expires_at) {
-          startGuestCountdown(data.guest_trial_expires_at);
+        if (data?.trial_expires_at || data?.guest_trial_expires_at) {
+          startGuestCountdown(data.trial_expires_at || data.guest_trial_expires_at);
         }
         box.scrollTop = box.scrollHeight;
       } catch (error) {
