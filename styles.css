@@ -66,3 +66,15 @@ body.modal-open{overflow:hidden}
 /* Dual-channel authentication selector */
 .login-method-switch{display:flex;gap:10px;margin:18px 0 14px}
 .login-method-switch .btn{flex:1;min-width:0}
+
+
+/* City autocomplete: bilingual local matches + live Geoapify suggestions */
+.city-autocomplete-field{position:relative}
+.city-suggestions{position:absolute;z-index:50;top:100%;left:0;right:0;max-height:260px;overflow-y:auto;background:#fffdf9;border:1px solid #e7d1b5;border-radius:12px;box-shadow:0 12px 30px rgba(67,43,25,.15);padding:5px;margin-top:4px}
+.city-suggestions[hidden]{display:none}
+.city-option{display:grid;grid-template-columns:1fr;gap:3px;width:100%;border:0;border-radius:8px;background:transparent;text-align:left;padding:10px 12px;cursor:pointer;color:#493528}
+.city-option:hover,.city-option[aria-selected="true"]{background:#fff1df}
+.city-option-name{font-size:13px;font-weight:750}
+.city-option-meta{font-size:11px;color:#766457}
+.city-option-alias{font-size:11px;color:#a36b35}
+.city-empty{padding:12px;color:#79695d;font-size:12px;line-height:1.5}
