@@ -81,3 +81,16 @@ This document records the scope reviewed in the current static frontend package.
 - **Current status:** Frontend preview / internal testing only.
 - **Do not:** accept money, promise predictions, present demo output as personal chart analysis, or collect real customer birth data at scale.
 - **Next milestone:** build backend and calculation service, then run a structured test suite with known chart reference cases before beta.
+
+
+### Guest Mode acceptance tests
+- [ ] Anonymous Sign-Ins enabled in Supabase Auth.
+- [ ] Fresh private browser opens birth-chart form without email/mobile login.
+- [ ] Birth profile consent is still required and profile is saved under the anonymous user ID.
+- [ ] Anonymous user can use Geoapify city suggestions and generate a Kundli.
+- [ ] Anonymous user can open AI chat without email/mobile login.
+- [ ] Exactly three successful guest AI answers are allowed; the fourth is rejected by the server-side quota function.
+- [ ] AI provider failure releases the reserved guest question.
+- [ ] Anonymous user cannot read another user's profiles, birth profiles, charts or conversations.
+- [ ] UI labels the session as Guest Mode and explains that clearing browser data or switching devices loses access.
+- [ ] CAPTCHA/Turnstile and guest-to-permanent account linking/merge are completed before paid advertising.
