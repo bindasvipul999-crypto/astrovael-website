@@ -1,4 +1,4 @@
-# AstroVeda — Consolidated Launch Candidate (Frontend Preview)
+# AstroVeda — Supabase Integration Preview
 
 This is an **early integration preview** for AstroVeda. The integration branch adds Supabase phone OTP UI/client wiring and authenticated birth-profile writes. It is not production-ready: SMS provider setup, Data API grants/exposure checks, live AI, verified Kundli calculation, payments, and production security/legal work remain.
 
@@ -18,16 +18,16 @@ This is an **early integration preview** for AstroVeda. The integration branch a
 
 ## Important boundaries before public customer launch
 
-The following are **not implemented** and must not be advertised as active:
-1. Real SMS OTP or secure sign-in.
-2. Server-side user accounts, consent records or customer database.
+The following are **not active yet** and must not be advertised as available:
+1. Actual SMS OTP delivery: the phone sign-in UI and Supabase calls are implemented, but Phone Auth and an SMS provider must be configured and tested.
+2. Fully reviewed production privacy, consent, deletion/export, retention and support workflows.
 3. Live AI responses and real-time AI voice.
 4. Accurate Vedic chart calculations.
 5. City geocoding, latitude/longitude lookup, historical timezone and daylight-saving resolution.
 6. Kundli components such as Lagna, planetary longitudes, houses, Nakshatra, Dasha, divisional charts or compatibility calculations.
 7. Payment gateway, signed payment webhooks, subscriptions, refund/cancellation workflow or server-ledger wallet.
 8. Admin dashboard, customer support ticketing, analytics and audit logs.
-9. Production legal/privacy review, security testing, backups, monitoring and incident response.
+9. Production security testing, backups, monitoring and incident response.
 10. Native Android/iOS app store packages.
 
 Do not onboard public customers or accept payments through this preview. The integration branch sends birth details to the signed-in user’s Supabase account only after explicit consent. Keep testing limited to controlled test accounts until SMS delivery, API exposure, RLS behaviour, deletion, privacy and security checks are verified.
@@ -44,7 +44,13 @@ After deployment:
 - If an older service-worker version remains, close all tabs for the site and reopen after a short wait.
 - Test the public URL in a private/incognito window and on a real phone.
 
-## Supabase connection added on the integration branch\n\nThe browser client uses the Supabase publishable key only. Never add a secret/service-role key to browser code. Phone OTP calls `signInWithOtp` and `verifyOtp`; it will not send real SMS until Phone Auth and an SMS provider are configured in Supabase Auth. The birth profile form requires sign-in and an explicit consent checkbox, then writes to `profiles` and `birth_profiles` under the user’s RLS policies. The AI chat remains labelled as a scripted demo until a server-side AI provider integration is added.\n\nFor this new project, verify that `public` is enabled in the Data API exposed schemas setting. Supabase has changed defaults for automatically exposing tables, so SQL table grants and RLS alone should not be assumed to expose a table through the REST/Data API.\n\n## Architecture recommended for production
+## Supabase connection added on the integration branch
+
+The browser client uses the Supabase publishable key only. Never add a secret/service-role key to browser code. Phone OTP calls `signInWithOtp` and `verifyOtp`; it will not send real SMS until Phone Auth and an SMS provider are configured in Supabase Auth. The birth profile form requires sign-in and an explicit consent checkbox, then writes to `profiles` and `birth_profiles` under the user’s RLS policies. The AI chat remains labelled as a scripted demo until a server-side AI provider integration is added.
+
+The `public` schema is the default exposed schema. This database migration explicitly grants only the required table permissions to `authenticated` (and denies direct admin-role access); RLS then restricts rows by `auth.uid()`. Check that the Data API is enabled and the `profiles`, `birth_profiles`, and other required tables are visible in the Data API/Table settings. Supabase changed defaults for automatic table exposure, so explicit grants matter.
+
+## Architecture recommended for production
 
 - Frontend: Next.js + TypeScript.
 - Authentication/database: Supabase Auth + PostgreSQL with Row Level Security, or equivalent.
