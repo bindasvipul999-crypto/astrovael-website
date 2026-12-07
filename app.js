@@ -760,11 +760,11 @@
         <div class="field"><label for="profileTime">Time of birth</label><input id="profileTime" name="time" type="time" value="${escapeHTML(profile.time || "")}" required><small class="field-hint">Use local birth time. If unknown, do not guess; an accurate chart may not be possible.</small></div>
         <div class="field city-autocomplete-field"><label for="birthPlace">Birth city / country</label><div class="city-input-wrap"><input id="birthPlace" name="place" value="${escapeHTML(profile.place || "")}" placeholder="Type Saharanpur / सहारनपुर or another city" autocomplete="off" maxlength="120" aria-autocomplete="list" aria-controls="citySuggestions" aria-expanded="false" required><div id="citySuggestions" class="city-suggestions" role="listbox" hidden></div></div><small class="field-hint" id="cityHelp">Type at least 2 letters in English or Hindi and choose the correct city, state and country from suggestions.</small></div>
         <div class="field"><label for="profileLanguage">Preferred language</label><select id="profileLanguage" name="language"><option ${profile.language === "English" ? "selected" : ""}>English</option><option ${profile.language === "Hindi" ? "selected" : ""}>Hindi</option><option ${profile.language === "Hinglish" ? "selected" : ""}>Hinglish</option></select></div>
-        <div class="consent-row"><input id="profileConsent" name="consent" type="checkbox" required><label for="profileConsent">I consent to AstroVeda saving these birth details to my account so they can be used for astrology features. I understand I can request deletion.</label></div>
+        <div class="consent-row"><input id="profileConsent" name="consent" type="checkbox" required><label for="profileConsent">I consent to AstroVeda saving these birth details to my temporary guest session or signed-in account so they can be used for astrology features. I understand I can request deletion.</label></div>
         <p class="form-error" id="profileError" role="alert" aria-live="polite"></p>
         <button class="btn btn-primary" type="submit">Save birth details →</button>
       </form>
-      <p class="note">Your birth details are saved to your signed-in AstroVeda account. Do not enter another person's details without their permission. The chart preview still does not generate verified planetary positions.</p>
+      <p class="note">No login is required. With Guest Mode, birth details are attached to a temporary browser session; with a signed-in account, they are saved to that account. Do not enter another person's details without permission.</p>
     `);
 
     const getSelectedCity = bindCityAutocomplete($("#birthPlace"), client);
@@ -942,6 +942,7 @@
     };
 
     let conversationId = null;
+    let guestLimitReached = false;
     const { data: recentConversation, error: recentError } = await client
       .from("conversations")
       .select("id, language")
@@ -1027,7 +1028,8 @@
           if (data.guest_remaining <= 0) {
             input.disabled = true;
             sendButton.disabled = true;
-            pending.textContent += "\\n\\nYou have used your 3 free guest questions. Your conversation remains temporary in this browser; create a full account in a future step to keep access across devices.";
+            guestLimitReached = true;
+            pending.textContent += "\n\nYou have used your 3 free guest questions. Your conversation remains temporary in this browser; account linking is not available in this first Guest Mode release.";
           }
         }
         box.scrollTop = box.scrollHeight;
@@ -1035,12 +1037,13 @@
         pending.textContent = error.message || "AI is temporarily unavailable. Please try again.";
         if (error.code === "GUEST_LIMIT_REACHED") {
           if ($("#guestQuota")) $("#guestQuota").textContent = "0 free AI questions remaining.";
+          guestLimitReached = true;
           input.disabled = true;
           sendButton.disabled = true;
         }
       } finally {
-        input.disabled = false;
-        sendButton.disabled = false;
+        input.disabled = guestLimitReached;
+        sendButton.disabled = guestLimitReached;
         sendButton.textContent = "Send";
         input.focus();
       }
