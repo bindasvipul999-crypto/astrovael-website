@@ -86,3 +86,9 @@ body.modal-open{overflow:hidden}
 /* Guest mode disclosure and free-question counter */
 .guest-session-note{background:#fff1df;border:1px solid #efd9bc;border-radius:10px;padding:10px 12px;color:#76563a!important;font-size:10px!important;line-height:1.55}
 .guest-quota{background:#fff1df;border:1px solid #e9c996;border-radius:10px;padding:10px 12px;color:#79502b;font-size:11px;font-weight:750;margin:10px 0}
+
+
+/* Clear, compact chat replies */
+.chatbox .bubble{white-space:pre-line;font-size:12px;line-height:1.7;max-width:94%;padding:11px 13px}
+.chatbox .bubble:not(.user){border:1px solid #f0dfca}
+.chatbox .bubble.user{white-space:pre-wrap}
