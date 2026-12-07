@@ -26,9 +26,9 @@ This document records the scope reviewed in the current static frontend package.
 - [ ] Homepage loads without horizontal scroll.
 - [ ] Header links scroll to Explore, How it works and Our promise.
 - [ ] Create birth chart opens form.
-- [ ] Login modal offers both Mobile OTP and Email OTP.
+- [ ] Login modal offers Mobile OTP and Email Link; default email link mode is clearly explained.
 - [ ] Phone login sends an OTP after SMS provider setup; correct OTP signs in and an incorrect OTP shows an error.
-- [ ] Email OTP sends to an authorized team test address or any address after custom SMTP setup; correct OTP signs in and invalid OTP shows an error.
+- [ ] Default email magic link reaches a team-authorized test address and redirects back to the allowed AstroVeda site with a signed-in session. Numeric email OTP is only tested after custom SMTP and {{ .Token }} templates are configured.
 - [ ] Empty form shows helpful validation.
 - [ ] Future DOB is rejected.
 - [ ] After mobile OTP sign-in, valid test birth details save to the signed-in account and confirmation says they are saved to the account.
