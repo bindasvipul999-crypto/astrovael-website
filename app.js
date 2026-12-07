@@ -1097,6 +1097,70 @@
     });
   }
 
+  let deferredInstallPrompt = null;
+
+  function setupPwaInstall() {
+    const installButton = $("#installBtn");
+    if (!installButton) return;
+
+    const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    if (standalone) {
+      installButton.hidden = true;
+      return;
+    }
+
+    const iosDevice = /iphone|ipad|ipod/i.test(window.navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+    if (iosDevice) {
+      installButton.hidden = false;
+      installButton.addEventListener("click", () => {
+        openModal(`
+          <div class="eyebrow">INSTALL ASTROVEDA</div>
+          <h2>Add AstroVeda to your Home Screen.</h2>
+          <ol class="install-steps">
+            <li>Tap the Share icon in Safari.</li>
+            <li>Choose <b>Add to Home Screen</b>.</li>
+            <li>Tap <b>Add</b>. AstroVeda will appear like an app on your Home Screen.</li>
+          </ol>
+          <button class="btn btn-primary" id="installHelpDone">Got it</button>
+        `);
+        $("#installHelpDone")?.addEventListener("click", closeModal);
+      });
+      return;
+    }
+
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      installButton.hidden = false;
+    });
+
+    installButton.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) {
+        openModal(`
+          <div class="eyebrow">INSTALL ASTROVEDA</div>
+          <h2>Install from your browser menu.</h2>
+          <p>Open the browser menu and choose <b>Install app</b> or <b>Add to Home Screen</b> when available.</p>
+          <button class="btn btn-primary" id="installHelpDone">Got it</button>
+        `);
+        $("#installHelpDone")?.addEventListener("click", closeModal);
+        return;
+      }
+
+      const promptEvent = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice.catch(() => null);
+      if (choice?.outcome === "accepted") showToast("AstroVeda is being added to your device.");
+    });
+
+    window.addEventListener("appinstalled", () => {
+      installButton.hidden = true;
+      showToast("AstroVeda has been installed.");
+    });
+  }
+
   function setupMobileMenu() {
     const button = $("#mobileMenu");
     const nav = $(".navlinks");
@@ -1145,6 +1209,7 @@
       openModal("<h2>Contact AstroVeda</h2><p>Customer support email will be published before production launch. This preview does not yet have a support inbox.</p>");
     });
     setupMobileMenu();
+    setupPwaInstall();
     initialiseAuth();
 
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
